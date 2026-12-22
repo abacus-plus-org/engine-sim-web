@@ -13,7 +13,7 @@ import {
 } from "../sim/generator";
 import { builtinImpulseResponses } from "../sim/sounds";
 import { useApp } from "../store";
-import { fmt } from "../units";
+import { dimension, engineSize, fmt, mass, pipeLength, useUnits } from "../units";
 import { ChoiceList, Icon, Section, Segmented, Select, Slider, TextField } from "./ui";
 
 const LAYOUTS: [Layout, string][] = [
@@ -37,6 +37,7 @@ function loadParams(): GeneratorParams {
 export function GeneratorPanel() {
   const loadSpec = useApp((s) => s.loadSpec);
   const status = useApp((s) => s.status);
+  const metric = useUnits((u) => u.metric);
   const [p, setP] = useState<GeneratorParams>(loadParams);
   const config = configOf(p.configId);
   const layout = config.layout;
@@ -113,24 +114,38 @@ export function GeneratorPanel() {
         <Slider
           icon="crosshair"
           label="Bore"
-          value={p.boreMm}
-          min={40}
-          max={140}
-          step={0.5}
-          decimals={1}
-          unit="mm"
-          onChange={(boreMm) => update({ boreMm })}
+          {...dimension(
+            {
+              value: p.boreMm,
+              min: 40,
+              max: 140,
+              step: 0.5,
+              decimals: 1,
+              unit: "mm",
+              onChange: (boreMm) => update({ boreMm }),
+            },
+            null,
+            metric,
+            true,
+          )}
         />
         <Slider
           icon="ruler"
           label="Stroke"
-          value={p.strokeMm}
-          min={30}
-          max={160}
-          step={0.5}
-          decimals={1}
-          unit="mm"
-          onChange={(strokeMm) => update({ strokeMm })}
+          {...dimension(
+            {
+              value: p.strokeMm,
+              min: 30,
+              max: 160,
+              step: 0.5,
+              decimals: 1,
+              unit: "mm",
+              onChange: (strokeMm) => update({ strokeMm }),
+            },
+            null,
+            metric,
+            true,
+          )}
         />
         <Slider
           icon="spline"
@@ -154,7 +169,7 @@ export function GeneratorPanel() {
           onChange={(compressionRatio) => update({ compressionRatio })}
         />
         <p className="hint">
-          {config.cylinders} cylinders · <b>{fmt(disp / 1000, 2)} L</b> (
+          {config.cylinders} cylinders · <b>{fmt(disp / 1000, 2)} L</b> ({engineSize(disp, null)},{" "}
           {fmt(disp / config.cylinders, 0)} cc per cylinder)
         </p>
       </Section>
@@ -183,13 +198,19 @@ export function GeneratorPanel() {
         <Slider
           icon="trendingUp"
           label="Valve lift"
-          value={p.camLiftMm}
-          min={5}
-          max={16}
-          step={0.1}
-          decimals={1}
-          unit="mm"
-          onChange={(camLiftMm) => update({ camLiftMm })}
+          {...dimension(
+            {
+              value: p.camLiftMm,
+              min: 5,
+              max: 16,
+              step: 0.1,
+              decimals: 1,
+              unit: "mm",
+              onChange: (camLiftMm) => update({ camLiftMm }),
+            },
+            null,
+            metric,
+          )}
         />
         <Slider
           icon="orbit"
@@ -205,13 +226,19 @@ export function GeneratorPanel() {
         <Slider
           icon="weight"
           label="Flywheel weight"
-          value={p.flywheelKg}
-          min={1}
-          max={30}
-          step={0.5}
-          decimals={1}
-          unit="kg"
-          onChange={(flywheelKg) => update({ flywheelKg })}
+          {...mass(
+            {
+              value: p.flywheelKg,
+              min: 1,
+              max: 30,
+              step: 0.5,
+              decimals: 1,
+              unit: "kg",
+              onChange: (flywheelKg) => update({ flywheelKg }),
+            },
+            metric,
+            { step: 0.5 },
+          )}
         />
         <Slider
           icon="hourglass"
@@ -246,13 +273,18 @@ export function GeneratorPanel() {
         <Slider
           icon="ruler"
           label="Exhaust length"
-          value={p.exhaustLengthM}
-          min={0.3}
-          max={6}
-          step={0.05}
-          decimals={2}
-          unit="m"
-          onChange={(exhaustLengthM) => update({ exhaustLengthM })}
+          {...pipeLength(
+            {
+              value: p.exhaustLengthM,
+              min: 0.3,
+              max: 6,
+              step: 0.05,
+              decimals: 2,
+              unit: "m",
+              onChange: (exhaustLengthM) => update({ exhaustLengthM }),
+            },
+            metric,
+          )}
         />
         <Select
           label="Timbre"

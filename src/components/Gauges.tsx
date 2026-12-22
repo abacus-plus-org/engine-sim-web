@@ -2,7 +2,18 @@ import { useRef } from "react";
 import { useAnimationFrame, useTelemetry, useTelemetryRef } from "../hooks/useTelemetry";
 import { CYLINDER_STRIDE, Cyl, type EngineState } from "../sim/protocol";
 import { useApp } from "../store";
-import { fmt, units } from "../units";
+import {
+  fmt,
+  power,
+  powerUnit,
+  speed,
+  speedUnit,
+  torque,
+  torqueUnit,
+  useUnits,
+  vacuum,
+  vacuumUnit,
+} from "../units";
 import { Icon, type IconName } from "./ui";
 
 const MONO = '"Geist Mono", ui-monospace, monospace';
@@ -184,40 +195,32 @@ export function CylinderStrip() {
 
 type Summary = {
   speed: string;
-  gear: string;
   torque: string;
   power: string;
-  manifold: string;
-  manifoldLabel: string;
+  vacuum: string;
   afr: string;
   load: number;
-  steps: number;
 };
 
-const ATM = 101325;
-
-function summarize(s: EngineState): Summary {
-  const vacuum = s.manifoldPressure < ATM * 0.97;
+function summarize(s: EngineState, metric: boolean): Summary {
   return {
-    speed: fmt(s.vehicleSpeed * 3.6, 0),
-    gear: s.gear < 0 ? "N" : String(s.gear + 1),
-    torque: fmt(Math.max(0, s.dynoTorque), 0),
-    power: fmt(Math.max(0, units.toCv(s.dynoPower)), 0),
-    manifold: fmt(s.manifoldPressure / 1000, 0),
-    manifoldLabel: vacuum ? "Manifold vacuum" : "Manifold",
+    speed: fmt(speed(s.vehicleSpeed, metric), 0),
+    torque: fmt(Math.max(0, torque(s.dynoTorque, metric)), 0),
+    power: fmt(Math.max(0, power(s.dynoPower, metric)), 0),
+    vacuum: vacuum(s.manifoldPressure, metric),
     afr: s.intakeAfr > 0 ? fmt(s.intakeAfr, 1) : "–",
     load: s.load,
-    steps: s.fluidSimulationSteps,
   };
 }
 
 /** Speed + gear hero, key metrics with icons and a quiet performance footer. */
 export function Readouts() {
-  const v = useTelemetry(summarize, 10) ?? summarize(EMPTY_STATE);
+  const metric = useUnits((u) => u.metric);
+  const v = useTelemetry((s) => summarize(s, metric), 10) ?? summarize(EMPTY_STATE, metric);
   const metrics: { icon: IconName; label: string; value: string; unit: string }[] = [
-    { icon: "rotateCw", label: "Torque", value: v.torque, unit: "N·m" },
-    { icon: "bolt", label: "Power", value: v.power, unit: "cv" },
-    { icon: "wind", label: v.manifoldLabel, value: v.manifold, unit: "kPa" },
+    { icon: "rotateCw", label: "Torque", value: v.torque, unit: torqueUnit(metric) },
+    { icon: "bolt", label: "Power", value: v.power, unit: powerUnit(metric) },
+    { icon: "wind", label: "Manifold vacuum", value: v.vacuum, unit: vacuumUnit(metric) },
     { icon: "droplet", label: "Air/fuel ratio", value: v.afr, unit: ":1" },
   ];
   const loadTone = v.load > 0.95 ? "danger" : v.load > 0.8 ? "warn" : "";
@@ -230,7 +233,7 @@ export function Readouts() {
         </span>
         <span className="hero-value">
           {v.speed}
-          <small>km/h</small>
+          <small>{speedUnit(metric)}</small>
         </span>
       </div>
       <dl className="metrics">

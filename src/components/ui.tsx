@@ -231,9 +231,11 @@ type SliderProps = Omit<RangeProps, "id" | "label"> & {
   unit?: string;
   decimals?: number;
   hint?: string;
+  /** The same value in another unit. */
+  alt?: string;
 };
 
-export function Slider({ label, icon, unit, decimals = 0, hint, ...range }: SliderProps) {
+export function Slider({ label, icon, unit, decimals = 0, hint, alt, ...range }: SliderProps) {
   const id = useId();
   return (
     <div className="field">
@@ -245,6 +247,7 @@ export function Slider({ label, icon, unit, decimals = 0, hint, ...range }: Slid
         <output htmlFor={id}>
           {fmt(range.value, decimals)}
           {unit && <small> {unit}</small>}
+          {alt && <small> · {alt}</small>}
         </output>
       </div>
       <Range {...range} id={id} />
@@ -293,7 +296,7 @@ export function SwitchRow({
 // Segmented control with sliding thumb (equal-width segments)
 // ---------------------------------------------------------------------------
 
-export function Segmented<T extends string | number>({
+export function Segmented<T extends string | number | boolean>({
   value,
   options,
   onChange,
@@ -456,11 +459,16 @@ export function NumberField({
   step = 1,
   min,
   max,
+  decimals = 2,
+  alt,
   onChange,
 }: {
   label: string;
   value: number;
   unit?: string;
+  decimals?: number;
+  /** The same value in another unit. */
+  alt?: string;
   step?: number;
   min?: number;
   max?: number;
@@ -474,7 +482,7 @@ export function NumberField({
         <input
           id={id}
           type="number"
-          value={Number.isFinite(value) ? Number(value.toFixed(2)) : ""}
+          value={Number.isFinite(value) ? Number(value.toFixed(decimals)) : ""}
           step={step}
           min={min}
           max={max}
@@ -485,6 +493,7 @@ export function NumberField({
         />
         {unit && <span>{unit}</span>}
       </div>
+      {alt && <small className="input-alt">{alt}</small>}
     </div>
   );
 }

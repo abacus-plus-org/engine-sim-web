@@ -3,7 +3,16 @@ import { specFromMr } from "../mr/catalog";
 import { get, set } from "../sim/edit";
 import type { EngineSpec, HarmonicLobe } from "../sim/spec";
 import { useApp } from "../store";
-import { fmt } from "../units";
+import {
+  dimension,
+  engineSize,
+  fmt,
+  inertia,
+  mass,
+  tireRadius,
+  torqueField,
+  useUnits,
+} from "../units";
 import { Icon, NumberField, Section, Slider } from "./ui";
 
 /**
@@ -17,6 +26,7 @@ export function EnginePanel() {
   const loadSpec = useApp((s) => s.loadSpec);
   const saveEngine = useApp((s) => s.saveEngine);
   const deleteSaved = useApp((s) => s.deleteSavedEngine);
+  const metric = useUnits((u) => u.metric);
   const isSaved = sourceId.startsWith("saved:");
 
   const [draft, setDraft] = useState<EngineSpec>(spec);
@@ -81,7 +91,8 @@ export function EnginePanel() {
           </div>
         </div>
         <p className="hint">
-          {get.cylinders(draft)} cylinders · {fmt(get.displacementCc(draft) / 1000, 2)} liters
+          {get.cylinders(draft)} cylinders · {fmt(get.displacementCc(draft) / 1000, 2)} liters (
+          {engineSize(get.displacementCc(draft), draft)})
         </p>
       </Section>
 
@@ -89,24 +100,44 @@ export function EnginePanel() {
         <div className="grid-2">
           <NumberField
             label="Bore"
-            unit="mm"
-            step={0.5}
-            value={get.bore(draft)}
-            onChange={(v) => update((s) => set.bore(s, v))}
+            {...dimension(
+              {
+                unit: "mm",
+                step: 0.5,
+                value: get.bore(draft),
+                onChange: (v) => update((s) => set.bore(s, v)),
+              },
+              draft,
+              metric,
+              true,
+            )}
           />
           <NumberField
             label="Stroke"
-            unit="mm"
-            step={0.5}
-            value={get.stroke(draft)}
-            onChange={(v) => update((s) => set.stroke(s, v))}
+            {...dimension(
+              {
+                unit: "mm",
+                step: 0.5,
+                value: get.stroke(draft),
+                onChange: (v) => update((s) => set.stroke(s, v)),
+              },
+              draft,
+              metric,
+              true,
+            )}
           />
           <NumberField
             label="Connecting rod length"
-            unit="mm"
-            step={1}
-            value={get.rodLength(draft)}
-            onChange={(v) => update((s) => set.rodLength(s, v))}
+            {...dimension(
+              {
+                unit: "mm",
+                step: 1,
+                value: get.rodLength(draft),
+                onChange: (v) => update((s) => set.rodLength(s, v)),
+              },
+              draft,
+              metric,
+            )}
           />
           <NumberField
             label="Compression ratio"
@@ -195,17 +226,31 @@ export function EnginePanel() {
               />
               <NumberField
                 label="Intake lift"
-                unit="mm"
-                step={0.1}
-                value={intakeLobe.liftMm}
-                onChange={(v) => update((s) => set.cam(s, "intakeCam", { lobe: { liftMm: v } }))}
+                {...dimension(
+                  {
+                    unit: "mm",
+                    step: 0.1,
+                    value: intakeLobe.liftMm,
+                    onChange: (v) =>
+                      update((s) => set.cam(s, "intakeCam", { lobe: { liftMm: v } })),
+                  },
+                  draft,
+                  metric,
+                )}
               />
               <NumberField
                 label="Exhaust lift"
-                unit="mm"
-                step={0.1}
-                value={exhaustLobe.liftMm}
-                onChange={(v) => update((s) => set.cam(s, "exhaustCam", { lobe: { liftMm: v } }))}
+                {...dimension(
+                  {
+                    unit: "mm",
+                    step: 0.1,
+                    value: exhaustLobe.liftMm,
+                    onChange: (v) =>
+                      update((s) => set.cam(s, "exhaustCam", { lobe: { liftMm: v } })),
+                  },
+                  draft,
+                  metric,
+                )}
               />
             </div>
             <Slider
@@ -280,28 +325,38 @@ export function EnginePanel() {
         <Slider
           icon="weight"
           label="Flywheel weight"
-          value={draft.crankshafts[0].momentOfInertia}
-          min={0.005}
-          max={2}
-          log
-          decimals={3}
-          unit="kg·m²"
-          onChange={(v) => update((s) => set.inertiaScale(s, v / s.crankshafts[0].momentOfInertia))}
+          {...inertia(
+            {
+              value: draft.crankshafts[0].momentOfInertia,
+              min: 0.005,
+              max: 2,
+              log: true,
+              decimals: 3,
+              unit: "kg·m²",
+              onChange: (v) =>
+                update((s) => set.inertiaScale(s, v / s.crankshafts[0].momentOfInertia)),
+            },
+            metric,
+          )}
         />
         <Slider
           icon="hand"
           label="Internal friction"
-          value={draft.crankshafts[0].frictionTorqueNm}
-          min={0}
-          max={150}
-          step={1}
-          unit="N·m"
-          onChange={(v) =>
-            update((s) => ({
-              ...s,
-              crankshafts: s.crankshafts.map((c) => ({ ...c, frictionTorqueNm: v })),
-            }))
-          }
+          {...torqueField(
+            {
+              value: draft.crankshafts[0].frictionTorqueNm,
+              min: 0,
+              max: 150,
+              step: 1,
+              unit: "N·m",
+              onChange: (v) =>
+                update((s) => ({
+                  ...s,
+                  crankshafts: s.crankshafts.map((c) => ({ ...c, frictionTorqueNm: v })),
+                })),
+            },
+            metric,
+          )}
         />
         <Slider
           icon="fuel"
@@ -320,10 +375,16 @@ export function EnginePanel() {
         <div className="grid-2">
           <NumberField
             label="Vehicle weight"
-            unit="kg"
-            step={10}
-            value={draft.vehicle.massKg}
-            onChange={(v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, massKg: v } }))}
+            {...mass(
+              {
+                unit: "kg",
+                step: 10,
+                value: draft.vehicle.massKg,
+                onChange: (v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, massKg: v } })),
+              },
+              metric,
+              { step: 10, decimals: 0 },
+            )}
           />
           <NumberField
             label="Final drive ratio"
@@ -334,10 +395,16 @@ export function EnginePanel() {
           />
           <NumberField
             label="Tire radius"
-            unit="mm"
-            step={1}
-            value={draft.vehicle.tireRadiusMm}
-            onChange={(v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, tireRadiusMm: v } }))}
+            {...tireRadius(
+              {
+                unit: "mm",
+                step: 1,
+                value: draft.vehicle.tireRadiusMm,
+                onChange: (v) =>
+                  update((s) => ({ ...s, vehicle: { ...s.vehicle, tireRadiusMm: v } })),
+              },
+              metric,
+            )}
           />
           <div className="input">
             <label htmlFor="gears">Gear ratios</label>

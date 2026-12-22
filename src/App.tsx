@@ -4,10 +4,12 @@ import { DynoPanel } from "./components/DynoPanel";
 import { Engine3D, type ViewPreset } from "./components/Engine3D";
 import { EnginePanel } from "./components/EnginePanel";
 import { CylinderStrip, Oscilloscope, Readouts, Tachometer } from "./components/Gauges";
+import { FullscreenToggle } from "./components/FullscreenToggle";
 import { GeneratorPanel } from "./components/GeneratorPanel";
 import { Header } from "./components/Header";
 import { SoundPanel } from "./components/SoundPanel";
 import { Icon, Segmented } from "./components/ui";
+import { useGamepad } from "./hooks/useGamepad";
 import { useKeyboard } from "./hooks/useKeyboard";
 import { useApp } from "./store";
 
@@ -48,6 +50,7 @@ function Welcome() {
   return (
     <div className="welcome">
       <div className="welcome-card glass">
+        <FullscreenToggle />
         <div>
           <h1>Engine Simulator</h1>
           <p>
@@ -102,6 +105,7 @@ function Welcome() {
 
 export function App() {
   useKeyboard();
+  useGamepad();
   const status = useApp((s) => s.status);
   const [tab, setTab] = useState<Tab>("sound");
   const [sheetOpen, setSheetOpen] = useState(() => window.innerWidth > 1100);

@@ -19,6 +19,8 @@ export type CatalogEntry = {
   description: string;
   group: string;
   file: string;
+  /** The maker quotes dimensions in inches (otherwise mm). */
+  inches?: true;
 };
 
 export const catalog: CatalogEntry[] = [
@@ -36,6 +38,7 @@ export const catalog: CatalogEntry[] = [
     description: "Lawnmower V-twin with governor",
     group: "Small",
     file: "engines/atg-video-1/02_kohler_ch750.mr",
+    inches: true,
   },
   {
     id: "harley-shovelhead",
@@ -43,6 +46,7 @@ export const catalog: CatalogEntry[] = [
     description: "45° V-twin — the potato-potato",
     group: "Small",
     file: "engines/atg-video-1/03_harley_davidson_shovelhead.mr",
+    inches: true,
   },
   {
     id: "suzuki-hayabusa",
@@ -100,6 +104,7 @@ export const catalog: CatalogEntry[] = [
     description: "Generic 60° V6, even firing",
     group: "4 to 6 cylinders",
     file: "engines/atg-video-2/04_60_degree_v6.mr",
+    inches: true,
   },
   {
     id: "odd-fire-v6",
@@ -107,6 +112,7 @@ export const catalog: CatalogEntry[] = [
     description: "Shared journals: odd firing",
     group: "4 to 6 cylinders",
     file: "engines/atg-video-2/05_odd_fire_v6.mr",
+    inches: true,
   },
   {
     id: "even-fire-v6",
@@ -114,6 +120,7 @@ export const catalog: CatalogEntry[] = [
     description: "Offset journals: even firing",
     group: "4 to 6 cylinders",
     file: "engines/atg-video-2/06_even_fire_v6.mr",
+    inches: true,
   },
   // V8+
   {
@@ -122,6 +129,7 @@ export const catalog: CatalogEntry[] = [
     description: "5.3 cross-plane V8",
     group: "V8 and larger",
     file: "engines/atg-video-2/07_gm_ls.mr",
+    inches: true,
   },
   {
     id: "chevy-454",
@@ -129,6 +137,7 @@ export const catalog: CatalogEntry[] = [
     description: "Big block 7.4 carbureted",
     group: "V8 and larger",
     file: "engines/chevrolet/chev_truck_454.mr",
+    inches: true,
   },
   {
     id: "audi-rs6-v8",
@@ -165,6 +174,7 @@ export const catalog: CatalogEntry[] = [
     description: "Radial engine with master rod",
     group: "Aviation",
     file: "engines/atg-video-1/08_radial_5.mr",
+    inches: true,
   },
   {
     id: "radial-9",
@@ -172,6 +182,7 @@ export const catalog: CatalogEntry[] = [
     description: "9-cylinder radial, low RPM",
     group: "Aviation",
     file: "engines/atg-video-2/09_radial_9.mr",
+    inches: true,
   },
   {
     id: "merlin-v12",
@@ -179,6 +190,7 @@ export const catalog: CatalogEntry[] = [
     description: "27 L from the Spitfire/Mustang — hold the starter ~6 s",
     group: "Aviation",
     file: "engines/atg-video-2/11_merlin_v12.mr",
+    inches: true,
   },
 ];
 
@@ -198,6 +210,7 @@ export function catalogSpec(id: string): EngineSpec | null {
   if (!spec) {
     spec = specFromMr(entry.file);
     spec.name = entry.name;
+    spec.lengthUnits = entry.inches ? "in" : "mm";
     cache.set(id, spec);
   }
   return spec;

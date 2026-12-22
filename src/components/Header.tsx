@@ -4,8 +4,9 @@ import { catalog } from "../mr/catalog";
 import type { Quality } from "../sim/protocol";
 import type { EngineSpec } from "../sim/spec";
 import { useApp } from "../store";
-import { fmt } from "../units";
+import { engineSummary, useUnits } from "../units";
 import type { ViewPreset } from "./Engine3D";
+import { FullscreenToggle } from "./FullscreenToggle";
 import { Icon, type IconName, Range, Segmented, SwitchRow, usePopover } from "./ui";
 
 /** Short architecture code shown in the picker badge: I4, V8, B4, R9… */
@@ -96,9 +97,7 @@ function EnginePicker() {
         <span className="label">
           <span className="name">{spec.name}</span>
           <span className="meta">
-            {info
-              ? `${info.cylinders} cilindros · ${fmt(info.displacementCc / 1000, 1)} L`
-              : "Change engine"}
+            {info ? engineSummary(info.cylinders, info.displacementCc, spec) : "Change engine"}
           </span>
         </span>
         <span className="chev">
@@ -187,13 +186,15 @@ function AudioMenu() {
   const setQuality = useApp((s) => s.setQuality);
   const speed = useApp((s) => s.controls.simulationSpeed);
   const setControls = useApp((s) => s.setControls);
+  const metric = useUnits((u) => u.metric);
+  const setMetric = useUnits((u) => u.setMetric);
 
   return (
     <div className="anchor" ref={ref}>
       <button
         type="button"
         className="round"
-        aria-label="Sound and performance"
+        aria-label="Sound, performance and units"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -230,6 +231,22 @@ function AudioMenu() {
               ]}
               onChange={(simulationSpeed) => setControls({ simulationSpeed })}
             />
+          </div>
+          <div className="group">
+            <h4>Units</h4>
+            <Segmented
+              size="sm"
+              label="Units"
+              value={metric}
+              options={[
+                [false, "US"],
+                [true, "Metric"],
+              ]}
+              onChange={setMetric}
+            />
+            <p className="hint">
+              In US, bore, stroke, rod and valve sizes follow the engine maker.
+            </p>
           </div>
         </div>
       )}
@@ -358,6 +375,7 @@ export function Header({
         />
         <AudioMenu />
         <KeysMenu />
+        <FullscreenToggle />
         <span className="bar-sep" />
         <button
           type="button"

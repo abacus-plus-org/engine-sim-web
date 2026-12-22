@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { ROTATE_EVENT, type RotateDetail } from "../hooks/useGamepad";
 import { useTelemetryRef } from "../hooks/useTelemetry";
+import { isPhone } from "../layout";
 import { CYLINDER_STRIDE, Cyl, type EngineGeometry, type EngineState } from "../sim/protocol";
 import { useApp } from "../store";
 
@@ -390,6 +392,31 @@ const PRESETS: Record<ViewPreset, THREE.Vector3> = {
   top: new THREE.Vector3(0.01, 1, 0.25),
 };
 
+/** Camera distance at which the whole engine fits the view, measured from its real outline. */
+function fitDistance(rig: Rig, fovDeg: number, direction: THREE.Vector3, aspect: number): number {
+  const toCamera = direction.clone().normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(toCamera).normalize();
+  const up = toCamera.clone().cross(right);
+  const tan = Math.tan(THREE.MathUtils.degToRad(fovDeg / 2));
+  const point = new THREE.Vector3();
+  let distance = 0;
+  rig.root.updateMatrixWorld(true);
+  rig.root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.Line)) return;
+    const position = o.geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld).sub(rig.center);
+      const depth = point.dot(toCamera);
+      distance = Math.max(
+        distance,
+        depth + Math.abs(point.dot(right)) / (tan * aspect),
+        depth + Math.abs(point.dot(up)) / tan,
+      );
+    }
+  });
+  return distance * 1.05;
+}
+
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
 export function Engine3D({
@@ -454,11 +481,13 @@ export function Engine3D({
       camera.aspect = w / Math.max(1, h);
       // Center the engine in the area not covered by floating panels.
       const i = insetsRef.current;
-      const narrow = w < 860;
-      const dx = narrow ? 0 : (i.left - i.right) / 2;
-      const dy = narrow ? 0 : (i.top - i.bottom) / 2;
+      const phone = isPhone();
+      const dx = phone ? 0 : (i.left - i.right) / 2;
+      const dy = phone ? 0 : (i.top - i.bottom) / 2;
       camera.setViewOffset(w, h, -dx, -dy, w, h);
       camera.updateProjectionMatrix();
+      // Resizing clears the canvas; redraw now so the engine never blinks out.
+      if (ctx.current) renderer.render(scene, camera);
     };
     resizeRef.current = resize;
     const observer = new ResizeObserver(resize);
@@ -517,10 +546,14 @@ export function Engine3D({
     const i = insetsRef.current;
     const w = host?.clientWidth ?? 1;
     const h = host?.clientHeight ?? 1;
-    const narrow = w < 860;
-    const free = narrow ? 1 : Math.min((w - i.left - i.right) / w, (h - i.top - i.bottom) / h);
+    const free = Math.min((w - i.left - i.right) / w, (h - i.top - i.bottom) / h);
     const halfFov = THREE.MathUtils.degToRad(c.camera.fov / 2);
-    const distance = (rig.radius / Math.sin(halfFov) / Math.max(0.45, free)) * 0.52;
+    let distance = (rig.radius / Math.sin(halfFov) / Math.max(0.45, free)) * 0.52;
+    if (isPhone()) {
+      distance = fitDistance(rig, c.camera.fov, PRESETS.iso, w / Math.max(1, h));
+      c.controls.minDistance = Math.min(c.controls.minDistance, distance * 0.4);
+      c.controls.maxDistance = Math.max(c.controls.maxDistance, distance * 2);
+    }
     c.camera.position
       .copy(rig.center)
       .add(PRESETS.iso.clone().normalize().multiplyScalar(distance));
@@ -544,6 +577,17 @@ export function Engine3D({
   useEffect(() => {
     if (ctx.current) ctx.current.controls.autoRotate = autoRotate;
   }, [autoRotate]);
+
+  // Controller stick turns the view
+  useEffect(() => {
+    const onRotate = (e: Event) => {
+      const { x, y } = (e as CustomEvent<RotateDetail>).detail;
+      ctx.current?.controls.rotateLeft(-x * 0.04);
+      ctx.current?.controls.rotateUp(-y * 0.04);
+    };
+    window.addEventListener(ROTATE_EVENT, onRotate);
+    return () => window.removeEventListener(ROTATE_EVENT, onRotate);
+  }, []);
 
   return (
     <div ref={hostRef} className="stage" aria-label="3D Engine: drag to rotate, scroll to zoom" />

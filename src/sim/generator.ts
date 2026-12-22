@@ -127,7 +127,7 @@ export const configs: Config[] = [
   },
   {
     id: "generic-v6",
-    label: "Generic V6",
+    label: "V6 60°",
     layout: "v",
     cylinders: 6,
     vAngle: 60,

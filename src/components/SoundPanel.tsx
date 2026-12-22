@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { addCustomImpulseResponse, removeCustomImpulseResponse } from "../sim/sounds";
 import type { ExhaustSpec } from "../sim/spec";
 import { useApp } from "../store";
+import { pipeLength, useUnits } from "../units";
 import { Icon, Section, Select, Slider } from "./ui";
 
 export function SoundPanel() {
@@ -211,6 +212,7 @@ function ExhaustGeometry() {
   const spec = useApp((s) => s.spec);
   const sourceId = useApp((s) => s.sourceId);
   const loadSpec = useApp((s) => s.loadSpec);
+  const metric = useUnits((u) => u.metric);
   const [draft, setDraft] = useState<ExhaustSpec[] | null>(null);
   const exhausts = draft ?? spec.exhausts;
 
@@ -227,13 +229,18 @@ function ExhaustGeometry() {
           <Slider
             icon="ruler"
             label="Exhaust length"
-            value={ex.lengthMm / 1000}
-            min={0.3}
-            max={8}
-            step={0.05}
-            decimals={2}
-            unit="m"
-            onChange={(v) => edit(i, { lengthMm: v * 1000 })}
+            {...pipeLength(
+              {
+                value: ex.lengthMm / 1000,
+                min: 0.3,
+                max: 8,
+                step: 0.05,
+                decimals: 2,
+                unit: "m",
+                onChange: (v) => edit(i, { lengthMm: v * 1000 }),
+              },
+              metric,
+            )}
           />
           <Slider
             icon="volume"
