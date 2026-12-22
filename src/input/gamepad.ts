@@ -239,14 +239,22 @@ export function pollGamepad(): PadInput | null {
   return latest;
 }
 
-/** Short buzz on the controller in use, where supported. */
-export function vibrate(strength: number, ms: number) {
-  const pad = (navigator.getGamepads?.() ?? []).find((p) => p?.index === activeIndex);
-  void pad?.vibrationActuator
-    ?.playEffect("dual-rumble", {
+const activePad = () =>
+  (navigator.getGamepads?.() ?? []).find((p) => p?.index === activeIndex) ?? null;
+
+/** Sets the controller's two motors (0–1) for a moment, where supported. */
+export function vibrate({ low, high }: { low: number; high: number }, ms: number) {
+  void activePad()
+    ?.vibrationActuator?.playEffect("dual-rumble", {
       duration: ms,
-      strongMagnitude: strength,
-      weakMagnitude: strength,
+      strongMagnitude: low,
+      weakMagnitude: high,
     })
+    .catch(() => {});
+}
+
+export function stopVibration() {
+  void activePad()
+    ?.vibrationActuator?.reset()
     .catch(() => {});
 }

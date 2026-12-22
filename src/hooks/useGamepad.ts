@@ -9,7 +9,16 @@ import {
   stickOf,
   usePadSettings,
 } from "../input/actions";
-import { Btn, isDown, type PadInput, pollGamepad, useGamepadInfo, vibrate } from "../input/gamepad";
+import {
+  Btn,
+  isDown,
+  type PadInput,
+  pollGamepad,
+  stopVibration,
+  useGamepadInfo,
+  vibrate,
+} from "../input/gamepad";
+import { EngineRumble, type Rumble } from "../input/rumble";
 import { catalog } from "../mr/catalog";
 import { useApp } from "../store";
 
@@ -18,7 +27,11 @@ export const ROTATE_EVENT = "gamepad-rotate";
 export type RotateDetail = { x: number; y: number };
 
 const SLOW_MOTION = 0.1;
-const BUZZ_MS = 120;
+/** Motors are refreshed this often; each command outlasts the gap so it never stutters. */
+const RUMBLE_EVERY_MS = 33;
+const RUMBLE_MS = 120;
+/** Too faint to feel; the motors rest instead. */
+const RUMBLE_MIN = 0.02;
 
 /** Actions pressed right now. */
 function activeActions({ bindings }: PadSettings, input: PadInput): Set<ActionId> {
@@ -44,7 +57,11 @@ export function useGamepad({ onNextView }: { onNextView: () => void }) {
     let cranking = false;
     let slow = false;
     let driving = false;
-    let lastBuzz = 0;
+    let lastFrame = 0;
+    let lastRumble = 0;
+    let rumbling = false;
+    let peak: Rumble = { low: 0, high: 0 };
+    const engine = new EngineRumble();
 
     const shift = (by: number) => {
       const { controls, info, setControls } = useApp.getState();
@@ -104,18 +121,6 @@ export function useGamepad({ onNextView }: { onNextView: () => void }) {
         const detail: RotateDetail = { x, y: settings.invertView ? -y : y };
         window.dispatchEvent(new CustomEvent(ROTATE_EVENT, { detail }));
       }
-
-      const now = performance.now();
-      const rpm = app.client?.latest?.rpm ?? 0;
-      if (
-        settings.vibrate &&
-        controls.ignition &&
-        rpm > app.spec.ignition.revLimitRpm * 0.95 &&
-        now - lastBuzz > BUZZ_MS
-      ) {
-        lastBuzz = now;
-        vibrate(0.6, BUZZ_MS);
-      }
     };
 
     /** Unplugging or testing must not leave the starter cranking or the throttle open. */
@@ -131,11 +136,37 @@ export function useGamepad({ onNextView }: { onNextView: () => void }) {
       slow = false;
     };
 
+    /** Passes the engine's own vibration on to the controller. */
+    const rumble = (strength: number) => {
+      const { client, spec, status, controls } = useApp.getState();
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const state = status === "running" ? client?.latest : null;
+      if (state && strength > 0) {
+        const r = engine.step(state, spec, controls.simulationSpeed, dt);
+        peak = { low: Math.max(peak.low, r.low), high: Math.max(peak.high, r.high) };
+      }
+      if (now - lastRumble < RUMBLE_EVERY_MS) return;
+      lastRumble = now;
+      const low = peak.low * strength;
+      const high = peak.high * strength;
+      peak = { low: 0, high: 0 };
+      if (Math.max(low, high) > RUMBLE_MIN) {
+        vibrate({ low, high }, RUMBLE_MS);
+        rumbling = true;
+      } else if (rumbling) {
+        stopVibration();
+        rumbling = false;
+      }
+    };
+
     const loop = () => {
       const input = pollGamepad();
       const { pad, testing } = useGamepadInfo.getState();
-      if (input && pad && !testing) {
-        const settings = settingsFor(usePadSettings.getState().saved, pad.key);
+      const settings = pad && settingsFor(usePadSettings.getState().saved, pad.key);
+      if (pad?.canVibrate && settings) rumble(settings.vibration);
+      if (input && settings && !testing) {
         if (!driving) {
           // Buttons already down when driving (re)starts shouldn't trigger anything.
           held = activeActions(settings, input);
@@ -153,6 +184,7 @@ export function useGamepad({ onNextView }: { onNextView: () => void }) {
     return () => {
       cancelAnimationFrame(frame);
       release();
+      stopVibration();
     };
   }, []);
 }

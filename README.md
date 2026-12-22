@@ -69,6 +69,7 @@ bun scripts/check-generator.ts
 
 These are the defaults. The Controls menu in the top bar tests the controller and changes any button;
 settings are kept per controller model in the browser.
+Controllers with motors vibrate with the engine, following each cylinder as it fires.
 
 ## Deploy
 
