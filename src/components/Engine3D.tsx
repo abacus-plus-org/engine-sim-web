@@ -546,10 +546,6 @@ export function Engine3D({
   }, [autoRotate]);
 
   return (
-    <div
-      ref={hostRef}
-      className="stage"
-      aria-label="Motor em 3D: arraste para girar, role para aproximar"
-    />
+    <div ref={hostRef} className="stage" aria-label="3D Engine: drag to rotate, scroll to zoom" />
   );
 }

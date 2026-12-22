@@ -10,22 +10,22 @@ export function SoundPanel() {
   const resetAudio = useApp((s) => s.resetAudio);
   const spec = useApp((s) => s.spec);
 
-  if (!audio) return <div className="panel-empty">Ligue o simulador para ajustar o som.</div>;
+  if (!audio) return <div className="panel-empty">Start the simulator to adjust the sound.</div>;
 
   return (
     <div className="panel">
       <Section
-        title="Mixagem"
+        title="Mixing"
         icon="sliders"
         actions={
           <button type="button" className="link" onClick={resetAudio}>
-            Restaurar
+            Reset
           </button>
         }
       >
         <Slider
           icon="volume"
-          label="Volume do motor"
+          label="Engine volume"
           value={audio.volume}
           min={0}
           max={2}
@@ -35,7 +35,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="waves"
-          label="Ressonância do escapamento"
+          label="Exhaust resonance"
           value={audio.convolution * 100}
           min={0}
           max={100}
@@ -44,7 +44,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="sparkles"
-          label="Estalos e aspereza"
+          label="Pops and rasp"
           value={audio.highFreqGain}
           min={0.0005}
           max={0.5}
@@ -54,7 +54,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="wind"
-          label="Sopro do ar"
+          label="Intake noise"
           value={audio.airNoise * 100}
           min={0}
           max={100}
@@ -63,7 +63,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="audioLines"
-          label="Tom do sopro"
+          label="Intake tone"
           value={audio.airNoiseCutoff}
           min={200}
           max={10000}
@@ -73,7 +73,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="activity"
-          label="Irregularidade das explosões"
+          label="Firing irregularity"
           value={audio.jitter * 100}
           min={0}
           max={100}
@@ -82,7 +82,7 @@ export function SoundPanel() {
         />
         <Slider
           icon="scale"
-          label="Volume nivelado (compressor)"
+          label="Compressor"
           value={audio.levelerTarget}
           min={2000}
           max={32000}
@@ -133,7 +133,7 @@ function ExhaustSound({ index, exhaust }: { index: number; exhaust: ExhaustSpec 
 
   return (
     <Section
-      title={exhaustCount > 1 ? `Timbre do escape ${index + 1}` : "Timbre do escape"}
+      title={exhaustCount > 1 ? `Exhaust timbre ${index + 1}` : "Exhaust timbre"}
       icon="speaker"
     >
       <Select
@@ -142,7 +142,7 @@ function ExhaustSound({ index, exhaust }: { index: number; exhaust: ExhaustSpec 
         options={library.map((ir) => ({
           value: ir.id,
           label: ir.name,
-          group: ir.custom ? "Seus sons" : "Biblioteca",
+          group: ir.custom ? "Your sounds" : "Library",
         }))}
         onChange={(id) => {
           const ir = library.find((x) => x.id === id);
@@ -151,7 +151,7 @@ function ExhaustSound({ index, exhaust }: { index: number; exhaust: ExhaustSpec 
       />
       <Slider
         icon="volume"
-        label="Intensidade do timbre"
+        label="Timbre intensity"
         value={exhaust.impulseVolume}
         min={0.0001}
         max={0.1}
@@ -167,12 +167,12 @@ function ExhaustSound({ index, exhaust }: { index: number; exhaust: ExhaustSpec 
             onClick={() => apply(exhaust.impulseResponse, exhaust.impulseVolume, true)}
           >
             <Icon name="copy" size={16} />
-            Usar em todos os escapes
+            Use on all exhausts
           </button>
         )}
         <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
           <Icon name="upload" size={16} />
-          Importar timbre (.wav)
+          Import timbre (.wav)
         </button>
         {current?.custom && (
           <button
@@ -186,7 +186,7 @@ function ExhaustSound({ index, exhaust }: { index: number; exhaust: ExhaustSpec 
             }}
           >
             <Icon name="trash" size={16} />
-            Excluir este timbre
+            Delete this timbre
           </button>
         )}
       </div>
@@ -219,14 +219,14 @@ function ExhaustGeometry() {
   };
 
   return (
-    <Section title="Tubulação do escape" icon="route">
+    <Section title="Exhaust piping" icon="route">
       {exhausts.map((ex, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: exhausts are positional
         <div key={i} className="sub">
-          {exhausts.length > 1 && <h4>Escape {i + 1}</h4>}
+          {exhausts.length > 1 && <h4>Exhaust {i + 1}</h4>}
           <Slider
             icon="ruler"
-            label="Comprimento do escapamento"
+            label="Exhaust length"
             value={ex.lengthMm / 1000}
             min={0.3}
             max={8}
@@ -237,7 +237,7 @@ function ExhaustGeometry() {
           />
           <Slider
             icon="volume"
-            label="Volume deste escape"
+            label="This exhaust volume"
             value={ex.audioVolume}
             min={0.1}
             max={20}
@@ -247,7 +247,7 @@ function ExhaustGeometry() {
           />
           <Slider
             icon="fan"
-            label="Abertura do abafador"
+            label="Muffler opening"
             value={ex.outletFlowCfm}
             min={100}
             max={3000}
@@ -269,12 +269,12 @@ function ExhaustGeometry() {
           }}
         >
           <Icon name="check" size={16} />
-          Aplicar e reiniciar o motor
+          Apply and restart engine
         </button>
         {draft && (
           <button type="button" className="pill" onClick={() => setDraft(null)}>
             <Icon name="undo" size={16} />
-            Descartar
+            Discard
           </button>
         )}
       </div>

@@ -108,13 +108,13 @@ export function Tachometer() {
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = inRed ? "#ff453a" : "#f5f5f7";
     ctx.font = `500 ${radius * 0.26}px ${MONO}`;
-    ctx.fillText(Math.round(needle.current).toLocaleString("pt-BR"), cx, cy + radius * 0.1);
+    ctx.fillText(Math.round(needle.current).toLocaleString("en-US"), cx, cy + radius * 0.1);
     ctx.fillStyle = "rgba(245,245,247,0.4)";
     ctx.font = `500 ${radius * 0.1}px ${SANS}`;
     ctx.fillText("rpm", cx, cy + radius * 0.3);
   });
 
-  return <canvas ref={canvasRef} className="gauge-canvas" aria-label="Conta-giros" />;
+  return <canvas ref={canvasRef} className="gauge-canvas" aria-label="Tachometer" />;
 }
 
 /** Live waveform of the audio output. */
@@ -146,7 +146,7 @@ export function Oscilloscope() {
     ctx.stroke();
   });
 
-  return <canvas ref={canvasRef} className="scope-canvas" aria-label="Forma de onda do som" />;
+  return <canvas ref={canvasRef} className="scope-canvas" aria-label="Sound waveform" />;
 }
 
 /** Per-cylinder pressure bars; amber while the mixture is burning. */
@@ -179,7 +179,7 @@ export function CylinderStrip() {
     }
   });
 
-  return <canvas ref={canvasRef} className="strip-canvas" aria-label="Pressão por cilindro" />;
+  return <canvas ref={canvasRef} className="strip-canvas" aria-label="Pressure per cylinder" />;
 }
 
 type Summary = {
@@ -204,7 +204,7 @@ function summarize(s: EngineState): Summary {
     torque: fmt(Math.max(0, s.dynoTorque), 0),
     power: fmt(Math.max(0, units.toCv(s.dynoPower)), 0),
     manifold: fmt(s.manifoldPressure / 1000, 0),
-    manifoldLabel: vacuum ? "Vácuo no coletor" : "Coletor",
+    manifoldLabel: vacuum ? "Manifold vacuum" : "Manifold",
     afr: s.intakeAfr > 0 ? fmt(s.intakeAfr, 1) : "–",
     load: s.load,
     steps: s.fluidSimulationSteps,
@@ -216,9 +216,9 @@ export function Readouts() {
   const v = useTelemetry(summarize, 10) ?? summarize(EMPTY_STATE);
   const metrics: { icon: IconName; label: string; value: string; unit: string }[] = [
     { icon: "rotateCw", label: "Torque", value: v.torque, unit: "N·m" },
-    { icon: "bolt", label: "Potência", value: v.power, unit: "cv" },
+    { icon: "bolt", label: "Power", value: v.power, unit: "cv" },
     { icon: "wind", label: v.manifoldLabel, value: v.manifold, unit: "kPa" },
-    { icon: "droplet", label: "Mistura ar/comb.", value: v.afr, unit: ":1" },
+    { icon: "droplet", label: "Air/fuel ratio", value: v.afr, unit: ":1" },
   ];
   const loadTone = v.load > 0.95 ? "danger" : v.load > 0.8 ? "warn" : "";
   return (
@@ -226,7 +226,7 @@ export function Readouts() {
       <div className="hero">
         <span className="hero-label">
           <Icon name="speedometer" size={14} />
-          Velocidade
+          Speed
         </span>
         <span className="hero-value">
           {v.speed}
@@ -247,10 +247,10 @@ export function Readouts() {
           </div>
         ))}
       </dl>
-      <div className={`perf ${loadTone}`} title="Quanto do processador a simulação está usando">
+      <div className={`perf ${loadTone}`} title="How much CPU the simulation is using">
         <Icon name="cpu" size={13} />
         <span>
-          Simulação usando <b>{fmt(v.load * 100, 0)}%</b> da CPU
+          Simulation using <b>{fmt(v.load * 100, 0)}%</b> of the CPU
         </span>
       </div>
     </>

@@ -17,19 +17,19 @@ const TABS: [Tab, ReactNode][] = [
   [
     "sound",
     <>
-      <Icon name="waveform" size={15} /> Som
+      <Icon name="waveform" size={15} /> Sound
     </>,
   ],
   [
     "create",
     <>
-      <Icon name="sparkles" size={15} /> Criar
+      <Icon name="sparkles" size={15} /> Create
     </>,
   ],
   [
     "engine",
     <>
-      <Icon name="sliders" size={15} /> Ajustar
+      <Icon name="sliders" size={15} /> Tune
     </>,
   ],
   [
@@ -49,14 +49,16 @@ function Welcome() {
     <div className="welcome">
       <div className="welcome-card glass">
         <div>
-          <h1>Simulador de motor</h1>
-          <p>Pistões, gases e combustão simulados em tempo real — o som vem da física.</p>
+          <h1>Engine Simulator</h1>
+          <p>
+            Pistons, gases and combustion simulated in real time — the sound comes from the physics.
+          </p>
         </div>
         <ol className="steps">
           <li>
             <span className="num">1</span>
             <span>
-              Ligue a <b>ignição</b>
+              Turn on the <b>ignition</b>
             </span>
             <span className="keys-hint">
               <kbd>A</kbd>
@@ -65,7 +67,7 @@ function Welcome() {
           <li>
             <span className="num">2</span>
             <span>
-              Segure o <b>arranque</b> até pegar
+              Hold the <b>starter</b> until it fires
             </span>
             <span className="keys-hint">
               <kbd>S</kbd>
@@ -74,7 +76,7 @@ function Welcome() {
           <li>
             <span className="num">3</span>
             <span>
-              <b>Acelere</b> e troque marchas
+              <b>Accelerate</b> and change gears
             </span>
             <span className="keys-hint">
               <kbd>W</kbd>
@@ -90,9 +92,9 @@ function Welcome() {
           onClick={() => void power()}
           disabled={status === "starting"}
         >
-          {status === "starting" ? "Carregando…" : "Começar"}
+          {status === "starting" ? "Loading…" : "Start"}
         </button>
-        {error && <p className="hint error">Erro: {error}</p>}
+        {error && <p className="hint error">Error: {error}</p>}
       </div>
     </div>
   );
@@ -124,20 +126,20 @@ export function App() {
       />
       <StatusPill />
 
-      {status === "loading" && <div className="toast glass">Montando motor…</div>}
+      {status === "loading" && <div className="toast glass">Assembling engine…</div>}
 
-      <section className="cluster glass" aria-label="Instrumentos">
+      <section className="cluster glass" aria-label="Instruments">
         <div className="tach">
           <Tachometer />
         </div>
         <Readouts />
         <div className="traces">
           <div className="trace">
-            <span>Pressão nos cilindros</span>
+            <span>Cylinder pressure</span>
             <CylinderStrip />
           </div>
           <div className="trace">
-            <span>Onda sonora</span>
+            <span>Waveform</span>
             <Oscilloscope />
           </div>
         </div>
@@ -145,9 +147,9 @@ export function App() {
 
       <Dock />
 
-      <aside className="sheet glass" data-open={sheetOpen} aria-label="Configurações">
+      <aside className="sheet glass" data-open={sheetOpen} aria-label="Settings">
         <div className="sheet-head">
-          <Segmented value={tab} options={TABS} onChange={setTab} label="Seções" />
+          <Segmented value={tab} options={TABS} onChange={setTab} label="Sections" />
         </div>
         {tab === "sound" && <SoundPanel />}
         {tab === "create" && <GeneratorPanel />}

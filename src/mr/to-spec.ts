@@ -97,9 +97,9 @@ function portFlow(f: MrFunction): PortFlow {
 
 export function toSpec(result: MrResult): EngineSpec {
   const e = result.engine;
-  if (!e) throw new MrRuntimeError("o script não chamou set_engine()");
-  if (e.crankshafts.length === 0) throw new MrRuntimeError("motor sem virabrequim");
-  if (!e.ignition) throw new MrRuntimeError("motor sem módulo de ignição");
+  if (!e) throw new MrRuntimeError("script did not call set_engine()");
+  if (e.crankshafts.length === 0) throw new MrRuntimeError("engine without crankshaft");
+  if (!e.ignition) throw new MrRuntimeError("engine without ignition module");
 
   const allCylinders: MrCylinder[] = e.banks.flatMap((b) => b.cylinders);
   const intakes: MrIntake[] = [];
@@ -114,7 +114,7 @@ export function toSpec(result: MrResult): EngineSpec {
 
   const banks = e.banks.map((bank, bi) => {
     const head = bank.head;
-    if (!head) throw new MrRuntimeError(`bancada ${bi + 1} sem cabeçote`);
+    if (!head) throw new MrRuntimeError(`bank ${bi + 1} without cylinder head`);
     const vt = head.valvetrain;
     const valvetrain =
       vt.t === "vtec_valvetrain"
@@ -141,10 +141,10 @@ export function toSpec(result: MrResult): EngineSpec {
         };
       } else if (j.rod) {
         const master = allCylinders.findIndex((other) => other.rod === j.rod);
-        if (master < 0) throw new MrRuntimeError("biela mestre não encontrada");
+        if (master < 0) throw new MrRuntimeError("master rod not found");
         journal = { masterCylinder: master, index: j.rod.journals.indexOf(j) };
       } else {
-        throw new MrRuntimeError("munhão de biela não conectado a virabrequim");
+        throw new MrRuntimeError("rod journal not connected to crankshaft");
       }
       return {
         piston: {

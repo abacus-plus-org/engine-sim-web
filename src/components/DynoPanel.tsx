@@ -58,7 +58,7 @@ export function DynoPanel() {
 
   return (
     <div className="panel">
-      <Section title="Medir torque e potência" icon="chart">
+      <Section title="Measure torque and power" icon="chart">
         <div className="row">
           <button
             type="button"
@@ -78,7 +78,7 @@ export function DynoPanel() {
             }}
           >
             <Icon name={running ? "stop" : "play"} size={16} />
-            {running ? "Parar medição" : "Medir do lento ao corte"}
+            {running ? "Stop measurement" : "Measure from idle to limiter"}
           </button>
           <button
             type="button"
@@ -89,15 +89,17 @@ export function DynoPanel() {
             }}
           >
             <Icon name="trash" size={16} />
-            Apagar gráfico
+            Clear graph
           </button>
         </div>
-        {!controls.ignition && <p className="hint error">Ligue a ignição e dê partida antes.</p>}
+        {!controls.ignition && (
+          <p className="hint error">Turn on the ignition and start the engine first.</p>
+        )}
       </Section>
 
-      <Section title="Rotação fixa" icon="lock">
+      <Section title="Fixed RPM" icon="lock">
         <SwitchRow
-          label="Travar o motor numa rotação"
+          label="Lock engine at an RPM"
           kbd="H"
           checked={controls.dyno.enabled && controls.dyno.hold}
           onChange={(on) =>
@@ -109,7 +111,7 @@ export function DynoPanel() {
         {controls.dyno.enabled && controls.dyno.hold && (
           <Slider
             icon="gauge"
-            label="Rotação travada"
+            label="Locked RPM"
             value={controls.dyno.rpm || 3000}
             min={500}
             max={Math.ceil(redline / 500) * 500}
@@ -120,28 +122,28 @@ export function DynoPanel() {
         )}
       </Section>
 
-      <Section title="Resultado" icon="trendingUp">
+      <Section title="Result" icon="trendingUp">
         <div className="chart">
-          <canvas ref={canvasRef} aria-label="Curvas de torque e potência" />
+          <canvas ref={canvasRef} aria-label="Torque and power curves" />
         </div>
         <div className="legend">
           <span>
             <i /> Torque (N·m)
           </span>
           <span>
-            <i className="power" /> Potência (cv)
+            <i className="power" /> Power (hp)
           </span>
         </div>
         <dl className="stats two">
           <div className="stat">
-            <dt>Torque máx.</dt>
+            <dt>Max torque</dt>
             <dd>
               {summary.torque ? fmt(summary.torque.torque, 0) : "–"}
               <small>N·m @ {summary.torque ? fmt(summary.torque.rpm, 0) : "–"}</small>
             </dd>
           </div>
           <div className="stat">
-            <dt>Potência máx.</dt>
+            <dt>Max power</dt>
             <dd>
               {summary.power ? fmt(units.toCv(summary.power.power), 0) : "–"}
               <small>cv @ {summary.power ? fmt(summary.power.rpm, 0) : "–"}</small>

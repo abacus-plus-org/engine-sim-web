@@ -49,68 +49,68 @@ const split = (n: number, seq: number[]): [number, number][] =>
 export const configs: Config[] = [
   {
     id: "i1",
-    label: "Monocilíndrico",
+    label: "Single-cylinder",
     layout: "inline",
     cylinders: 1,
     order: inl([1]),
-    note: "Moto, quadriciclo, cortador",
+    note: "Motorcycle, ATV, lawnmower",
   },
   {
     id: "i2-360",
-    label: "2 em linha 360°",
+    label: "Inline-2 360°",
     layout: "inline",
     cylinders: 2,
     order: inl([1, 2]),
-    note: "Twin paralelo clássico",
+    note: "Classic parallel twin",
   },
   {
     id: "i2-270",
-    label: "2 em linha 270°",
+    label: "Inline-2 270°",
     layout: "inline",
     cylinders: 2,
     order: inl([1, 2]),
     angles: [0, 270],
-    note: "Soa como um V-twin 90°",
+    note: "Sounds like a 90° V-twin",
   },
   {
     id: "i3",
-    label: "3 em linha",
+    label: "Inline-3",
     layout: "inline",
     cylinders: 3,
     order: inl([1, 3, 2]),
-    note: "Ronco irregular característico",
+    note: "Characteristic irregular rumble",
   },
   {
     id: "i4",
-    label: "4 em linha",
+    label: "Inline-4",
     layout: "inline",
     cylinders: 4,
     order: inl([1, 3, 4, 2]),
-    note: "O mais comum",
+    note: "The most common",
   },
   {
     id: "i5",
-    label: "5 em linha",
+    label: "Inline-5",
     layout: "inline",
     cylinders: 5,
     order: inl([1, 2, 4, 5, 3]),
-    note: "Som de Audi de rali",
+    note: "Audi rally sound",
   },
   {
     id: "i6",
-    label: "6 em linha",
+    label: "Inline-6",
     layout: "inline",
     cylinders: 6,
     order: inl([1, 5, 3, 6, 2, 4]),
-    note: "Suave e liso",
+    note: "Smooth and even",
   },
   {
     id: "i8",
-    label: "8 em linha",
+    label: "Inline-8",
     layout: "inline",
     cylinders: 8,
     order: inl([1, 6, 2, 5, 8, 3, 7, 4]),
-    note: "Straight-8 dos anos 30",
+    note: "1930s straight-8",
   },
   {
     id: "v2",
@@ -123,16 +123,16 @@ export const configs: Config[] = [
       [1, 0],
     ],
     angles: [0, 315],
-    note: "Pino comum: o intervalo depende do ângulo do V",
+    note: "Common pin: interval depends on V angle",
   },
   {
-    id: "v6-60",
-    label: "V6 60°",
+    id: "generic-v6",
+    label: "Generic V6",
     layout: "v",
     cylinders: 6,
     vAngle: 60,
     order: gm([1, 2, 3, 4, 5, 6]),
-    note: "Disparo regular a cada 120°",
+    note: "Even firing every 120°",
   },
   {
     id: "v6-90-odd",
@@ -142,7 +142,7 @@ export const configs: Config[] = [
     vAngle: 90,
     order: gm([1, 6, 5, 4, 3, 2]),
     angles: [0, 90, 240, 330, 480, 570],
-    note: "Intervalos 90/150: ronco desigual",
+    note: "90/150 intervals: uneven rumble",
   },
   {
     id: "v8-cross",
@@ -151,7 +151,7 @@ export const configs: Config[] = [
     cylinders: 8,
     vAngle: 90,
     order: gm([1, 8, 7, 2, 6, 5, 4, 3]),
-    note: "O ronco 'muscle car'",
+    note: "The muscle car rumble",
   },
   {
     id: "v8-flat",
@@ -160,7 +160,7 @@ export const configs: Config[] = [
     cylinders: 8,
     vAngle: 90,
     order: split(8, [1, 5, 3, 7, 4, 8, 2, 6]),
-    note: "Grito de Ferrari",
+    note: "Ferrari scream",
   },
   {
     id: "v10",
@@ -169,7 +169,7 @@ export const configs: Config[] = [
     cylinders: 10,
     vAngle: 72,
     order: gm([1, 2, 3, 4, 7, 8, 9, 10, 5, 6]),
-    note: "LFA, Carrera GT, F1 dos anos 2000",
+    note: "LFA, Carrera GT, 2000s F1",
   },
   {
     id: "v12",
@@ -178,7 +178,7 @@ export const configs: Config[] = [
     cylinders: 12,
     vAngle: 60,
     order: split(12, [1, 12, 5, 8, 3, 10, 6, 7, 2, 11, 4, 9]),
-    note: "Suavidade máxima",
+    note: "Maximum smoothness",
   },
   {
     id: "b2",
@@ -190,7 +190,7 @@ export const configs: Config[] = [
       [1, 0],
     ],
     angles: [0, 360],
-    note: "Estilo BMW R / Fusca de 2 cilindros",
+    note: "BMW R / Beetle style 2-cylinder",
   },
   {
     id: "b4",
@@ -198,7 +198,7 @@ export const configs: Config[] = [
     layout: "boxer",
     cylinders: 4,
     order: split(4, [1, 2, 3, 4]),
-    note: "Subaru, Fusca, Porsche 718",
+    note: "Subaru, Beetle, Porsche 718",
   },
   {
     id: "b6",
@@ -217,7 +217,7 @@ export const vehicles: Record<
   { label: string; spec: EngineSpec["vehicle"]; gears: number[] }
 > = {
   moto: {
-    label: "Moto",
+    label: "Motorcycle",
     spec: {
       massKg: 280,
       dragCoefficient: 0.6,
@@ -229,7 +229,7 @@ export const vehicles: Record<
     gears: [2.6, 1.9, 1.5, 1.25, 1.1, 1.0],
   },
   compacto: {
-    label: "Compacto",
+    label: "Compact",
     spec: {
       massKg: 1100,
       dragCoefficient: 0.32,
@@ -241,7 +241,7 @@ export const vehicles: Record<
     gears: [3.55, 1.95, 1.3, 0.97, 0.78],
   },
   esportivo: {
-    label: "Esportivo",
+    label: "Sport",
     spec: {
       massKg: 1450,
       dragCoefficient: 0.3,
@@ -253,7 +253,7 @@ export const vehicles: Record<
     gears: [3.23, 2.19, 1.61, 1.23, 0.97, 0.8],
   },
   picape: {
-    label: "Picape",
+    label: "Pickup",
     spec: {
       massKg: 2400,
       dragCoefficient: 0.45,
@@ -288,7 +288,7 @@ export type GeneratorParams = {
 };
 
 export const defaultParams: GeneratorParams = {
-  name: "Meu motor",
+  name: "My engine",
   configId: "i4",
   vAngle: 90,
   boreMm: 86,
@@ -396,7 +396,7 @@ export function generateEngine(p: GeneratorParams): EngineSpec {
   });
 
   const spec = buildEngine({
-    name: p.name || "Meu motor",
+    name: p.name || "My engine",
     redlineRpm: p.redlineRpm,
     revLimitRpm: p.redlineRpm + 300,
     limiterDurationS: 0.08,

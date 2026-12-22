@@ -158,7 +158,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
 }
 
 // ---------------------------------------------------------------------------
-// Popover behaviour: close on outside click / Escape
+// Popover behaviour: close on outside click / Exhaust
 // ---------------------------------------------------------------------------
 
 export function usePopover<T extends HTMLElement = HTMLDivElement>() {
@@ -559,7 +559,7 @@ export function GearSelector({
     <div
       className="gearbox"
       role="radiogroup"
-      aria-label="Marcha"
+      aria-label="Gear"
       style={{ "--i": index } as CSSProperties}
     >
       {options.map((g) => (
@@ -568,7 +568,7 @@ export function GearSelector({
           type="button"
           role="radio"
           aria-checked={g === value}
-          aria-label={g < 0 ? "Neutro" : `Marcha ${g + 1}`}
+          aria-label={g < 0 ? "Neutral" : `Gear ${g + 1}`}
           onClick={() => onChange(g)}
         >
           {g < 0 ? "N" : g + 1}

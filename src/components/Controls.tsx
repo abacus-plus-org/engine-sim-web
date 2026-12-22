@@ -24,34 +24,34 @@ export function useEnginePhase(): { phase: Phase; rpm: number } {
 
 const COPY: Record<Phase, { title: string; hint: ReactNode }> = {
   off: {
-    title: "Desligado",
+    title: "Off",
     hint: (
       <>
-        Ligue a ignição <kbd>A</kbd>
+        Turn on ignition <kbd>A</kbd>
       </>
     ),
   },
   ignition: {
-    title: "Ignição ligada",
+    title: "Ignition on",
     hint: (
       <>
-        Segure o arranque <kbd>S</kbd>
+        Hold the starter <kbd>S</kbd>
       </>
     ),
   },
-  cranking: { title: "Dando partida", hint: "Segure até o motor pegar" },
+  cranking: { title: "Cranking", hint: "Hold until it fires" },
   running: {
-    title: "Funcionando",
+    title: "Running",
     hint: (
       <>
-        Acelere <kbd>W</kbd>
-        <kbd>R</kbd> · marchas <kbd>↑</kbd>
+        Accelerate <kbd>W</kbd>
+        <kbd>R</kbd> · gears <kbd>↑</kbd>
         <kbd>↓</kbd>
       </>
     ),
   },
-  limiter: { title: "Corte de giro", hint: "Alivie ou suba a marcha" },
-  stopping: { title: "Desligando", hint: "Ignição cortada" },
+  limiter: { title: "Rev limiter", hint: "Ease off or upshift" },
+  stopping: { title: "Stopping", hint: "Ignition cut" },
 };
 
 export function StatusPill() {
@@ -101,37 +101,37 @@ export function Dock() {
   const { phase } = useEnginePhase();
 
   return (
-    <div className="dock glass" role="toolbar" aria-label="Controles do motor">
+    <div className="dock glass" role="toolbar" aria-label="Engine controls">
       <button
         type="button"
         className={`key ignition ${phase === "off" ? "attention" : ""}`}
         aria-pressed={controls.ignition}
-        title="Ignição (A)"
+        title="Ignition (A)"
         onClick={() => setControls({ ignition: !controls.ignition })}
       >
         <Icon name="key" />
-        <span>Ignição</span>
+        <span>Ignition</span>
         <span className="led" />
       </button>
       <button
         type="button"
         className={`key starter ${phase === "ignition" ? "attention" : ""}`}
         aria-pressed={controls.starter}
-        title="Partida — segure (S)"
+        title="Starter — hold (S)"
         {...holdHandlers(
           () => setControls({ starter: true }),
           () => setControls({ starter: false }),
         )}
       >
         <Icon name="starter" />
-        <span>Partida</span>
+        <span>Starter</span>
       </button>
 
       <div className="throttle">
         <Icon name="gauge" />
         <Range
           big
-          label="Acelerador"
+          label="Throttle"
           value={controls.throttle * 100}
           min={0}
           max={100}
@@ -151,9 +151,9 @@ export function Dock() {
       <button
         type="button"
         className="key clutch icon-only"
-        aria-label="Embreagem"
+        aria-label="Clutch"
         aria-pressed={controls.clutch < 0.5}
-        title="Embreagem — segure (Shift)"
+        title="Clutch — hold (Shift)"
         {...holdHandlers(
           () => setControls({ clutch: 0 }),
           () => setControls({ clutch: 1 }),

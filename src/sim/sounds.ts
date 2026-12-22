@@ -17,57 +17,57 @@ export type ImpulseResponseInfo = {
 export const builtinImpulseResponses: ImpulseResponseInfo[] = [
   {
     id: "smooth-39",
-    name: "Suave",
-    description: "Padrão do engine-sim, encorpado",
+    name: "Smooth",
+    description: "Engine-sim default, full-bodied",
     defaultVolume: 0.001,
   },
-  { id: "sharp-01", name: "Agudo", description: "Mais rasgado e metálico", defaultVolume: 0.001 },
+  { id: "sharp-01", name: "Sharp", description: "More raspy and metallic", defaultVolume: 0.001 },
   {
     id: "mild-exhaust",
-    name: "Escape esportivo",
-    description: "Abafamento leve",
+    name: "Sport exhaust",
+    description: "Light muffling",
     defaultVolume: 0.01,
   },
   {
     id: "mild-exhaust-reverb",
-    name: "Escape esportivo + reverb",
-    description: "Como o anterior, com ambiência",
+    name: "Sport exhaust + reverb",
+    description: "Same as previous, with ambience",
     defaultVolume: 0.01,
   },
   {
     id: "minimal-muffling-01",
-    name: "Direto 1",
-    description: "Quase sem abafador",
+    name: "Straight 1",
+    description: "Almost no muffler",
     defaultVolume: 0.01,
   },
   {
     id: "minimal-muffling-02",
-    name: "Direto 2",
-    description: "Quase sem abafador",
+    name: "Straight 2",
+    description: "Almost no muffler",
     defaultVolume: 0.01,
   },
   {
     id: "minimal-muffling-03",
-    name: "Direto 3",
-    description: "Quase sem abafador",
+    name: "Straight 3",
+    description: "Almost no muffler",
     defaultVolume: 0.01,
   },
   {
     id: "real-engine-14",
-    name: "Gravação real A",
-    description: "IR de motor gravado",
+    name: "Real recording A",
+    description: "Recorded engine IR",
     defaultVolume: 0.001,
   },
   {
     id: "real-engine-15",
-    name: "Gravação real B",
-    description: "IR de motor gravado",
+    name: "Real recording B",
+    description: "Recorded engine IR",
     defaultVolume: 0.001,
   },
   {
     id: "real-engine-16",
-    name: "Gravação real C",
-    description: "IR de motor gravado",
+    name: "Real recording C",
+    description: "Recorded engine IR",
     defaultVolume: 0.001,
   },
 ];
@@ -123,7 +123,7 @@ async function withStore<T>(
 
 async function readCustom(id: string): Promise<ArrayBuffer> {
   const entry = await withStore<StoredIr | undefined>("readonly", (s) => s.get(id));
-  if (!entry) throw new Error(`Som personalizado não encontrado: ${id}`);
+  if (!entry) throw new Error(`Custom sound not found: ${id}`);
   return entry.data;
 }
 
@@ -133,7 +133,7 @@ export async function listCustomImpulseResponses(): Promise<ImpulseResponseInfo[
     return all.map((e) => ({
       id: e.id,
       name: e.name,
-      description: "Enviado por você",
+      description: "Uploaded by you",
       defaultVolume: 0.01,
       custom: true,
     }));
@@ -149,7 +149,7 @@ export async function addCustomImpulseResponse(file: File): Promise<ImpulseRespo
   const id = `custom:${crypto.randomUUID()}`;
   const name = file.name.replace(/\.wav$/i, "");
   await withStore("readwrite", (s) => s.put({ id, name, data } satisfies StoredIr));
-  return { id, name, description: "Enviado por você", defaultVolume: 0.01, custom: true };
+  return { id, name, description: "Uploaded by you", defaultVolume: 0.01, custom: true };
 }
 
 export async function removeCustomImpulseResponse(id: string): Promise<void> {

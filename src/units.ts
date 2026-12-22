@@ -12,7 +12,7 @@ export function fmt(value: number, decimals = 0): string {
   if (!Number.isFinite(value)) return "–";
   let f = formatters.get(decimals);
   if (!f) {
-    f = new Intl.NumberFormat("pt-BR", {
+    f = new Intl.NumberFormat("en-US", {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     });

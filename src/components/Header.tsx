@@ -36,8 +36,8 @@ function EnginePicker() {
       ...savedEngines.map((e) => ({
         id: e.id,
         name: e.name,
-        description: "Salvo por você",
-        group: "Meus motores",
+        description: "Saved by you",
+        group: "My engines",
       })),
       ...catalog.map((e) => ({
         id: e.id,
@@ -98,7 +98,7 @@ function EnginePicker() {
           <span className="meta">
             {info
               ? `${info.cylinders} cilindros · ${fmt(info.displacementCc / 1000, 1)} L`
-              : "Trocar motor"}
+              : "Change engine"}
           </span>
         </span>
         <span className="chev">
@@ -111,7 +111,7 @@ function EnginePicker() {
             <Icon name="search" size={16} />
             <input
               ref={inputRef}
-              placeholder="Buscar motor"
+              placeholder="Search engines"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
@@ -133,7 +133,7 @@ function EnginePicker() {
             <kbd>esc</kbd>
           </div>
           <div className="palette-list" role="listbox">
-            {entries.length === 0 && <div className="palette-empty">Nenhum motor encontrado</div>}
+            {entries.length === 0 && <div className="palette-empty">No engines found</div>}
             {groups.map((group) => (
               <div key={group}>
                 <div className="palette-group">{group}</div>
@@ -174,9 +174,9 @@ function EnginePicker() {
 
 const QUALITY: [Quality, string][] = [
   ["auto", "Auto"],
-  ["high", "Alta"],
-  ["medium", "Média"],
-  ["low", "Baixa"],
+  ["high", "High"],
+  ["medium", "Medium"],
+  ["low", "Low"],
 ];
 
 function AudioMenu() {
@@ -193,7 +193,7 @@ function AudioMenu() {
       <button
         type="button"
         className="round"
-        aria-label="Som e desempenho"
+        aria-label="Sound and performance"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -204,7 +204,7 @@ function AudioMenu() {
           <div className="group">
             <h4>Volume</h4>
             <Range
-              label="Volume geral"
+              label="Master volume"
               value={masterVolume}
               min={0}
               max={1}
@@ -213,12 +213,12 @@ function AudioMenu() {
             />
           </div>
           <div className="group">
-            <h4>Qualidade da simulação</h4>
+            <h4>Simulation quality</h4>
             <Segmented size="sm" value={quality} options={QUALITY} onChange={setQuality} />
-            <p className="hint">Auto reduz a precisão se o computador não acompanhar.</p>
+            <p className="hint">Auto reduces precision if the computer cannot keep up.</p>
           </div>
           <div className="group">
-            <h4>Câmera lenta</h4>
+            <h4>Slow motion</h4>
             <Segmented
               size="sm"
               value={speed}
@@ -244,7 +244,7 @@ function KeysMenu() {
       <button
         type="button"
         className="round"
-        aria-label="Atalhos de teclado"
+        aria-label="Keyboard shortcuts"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -252,7 +252,7 @@ function KeysMenu() {
       </button>
       {open && (
         <div className="popover menu">
-          <h4>Atalhos de teclado</h4>
+          <h4>Keyboard shortcuts</h4>
           <table className="keys">
             <tbody>
               {KEY_HELP.map(([key, what]) => (
@@ -272,10 +272,10 @@ function KeysMenu() {
 }
 
 const VIEWS: [ViewPreset, string, IconName][] = [
-  ["iso", "Perspectiva", "iso"],
-  ["front", "Frente", "front"],
-  ["side", "Lateral", "side"],
-  ["top", "De cima", "top"],
+  ["iso", "Perspective", "iso"],
+  ["front", "Front", "front"],
+  ["side", "Side", "side"],
+  ["top", "Top", "top"],
 ];
 
 function CameraMenu({
@@ -295,8 +295,8 @@ function CameraMenu({
       <button
         type="button"
         className="round"
-        aria-label="Câmera"
-        title="Câmera"
+        aria-label="Camera"
+        title="Camera"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -304,7 +304,7 @@ function CameraMenu({
       </button>
       {open && (
         <div className="popover menu" role="menu">
-          <h4>Câmera</h4>
+          <h4>Camera</h4>
           {VIEWS.map(([v, label, icon]) => (
             <button
               key={v}
@@ -322,8 +322,8 @@ function CameraMenu({
             </button>
           ))}
           <div className="menu-sep" />
-          <SwitchRow label="Girar sozinho" checked={autoRotate} onChange={onAutoRotate} />
-          <p className="hint">Arraste para girar · role para aproximar</p>
+          <SwitchRow label="Auto-rotate" checked={autoRotate} onChange={onAutoRotate} />
+          <p className="hint">Drag to rotate · scroll to zoom</p>
         </div>
       )}
     </div>
@@ -362,7 +362,7 @@ export function Header({
         <button
           type="button"
           className="round"
-          aria-label={sheetOpen ? "Esconder painel" : "Mostrar painel"}
+          aria-label={sheetOpen ? "Hide panel" : "Show panel"}
           aria-pressed={sheetOpen}
           onClick={onToggleSheet}
         >

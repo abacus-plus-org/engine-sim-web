@@ -180,15 +180,15 @@ type Builtin = (inputs: Record<string, Value>, interp: Interpreter) => Value;
 const asNumber = (v: Value, what: string): number => {
   if (typeof v === "number") return v;
   if (typeof v === "boolean") return v ? 1 : 0;
-  throw new MrRuntimeError(`${what}: esperado número, veio ${describe(v)}`);
+  throw new MrRuntimeError(`${what}: expected number, got ${describe(v)}`);
 };
 const asObj = <T extends { t: string }>(v: Value, t: string, what: string): T => {
   if (v && typeof v === "object" && "t" in v && v.t === t) return v as T;
-  throw new MrRuntimeError(`${what}: esperado ${t}, veio ${describe(v)}`);
+  throw new MrRuntimeError(`${what}: expected ${t}, got ${describe(v)}`);
 };
 const describe = (v: Value) =>
   v instanceof Instance
-    ? `nó ${v.def.name}`
+    ? `node ${v.def.name}`
     : v && typeof v === "object"
       ? (v as { t: string }).t
       : String(v);
@@ -206,7 +206,7 @@ const builtins: Record<string, Builtin> = {
   }),
   __engine_sim__engine: (i) => ({
     t: "engine",
-    name: String(i.name ?? "Motor"),
+    name: String(i.name ?? "Engine"),
     p: nums(i, [
       "redline",
       "starter_speed",
@@ -543,14 +543,14 @@ export class Interpreter {
     if (this.loaded.has(path)) return;
     this.loaded.add(path);
     const source = this.readFile(path);
-    if (source === null) throw new MrRuntimeError(`arquivo não encontrado: ${path}`);
+    if (source === null) throw new MrRuntimeError(`file not found: ${path}`);
     const module = parse(source, path);
     const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
     for (const imp of module.imports) {
       // Relative to the importing file, then the es/ library root.
       const candidates = [normalize(dir + imp), normalize(`es/${imp}`), normalize(imp)];
       const found = candidates.find((c) => this.loaded.has(c) || this.readFile(c) !== null);
-      if (!found) throw new MrRuntimeError(`${path}: import não encontrado "${imp}"`);
+      if (!found) throw new MrRuntimeError(`${path}: import not found "${imp}"`);
       this.collect(found, out);
     }
     out.push(module);
@@ -583,7 +583,7 @@ export class Interpreter {
 
   private force(thunk: Thunk, name: string): Value {
     if ("value" in thunk) return thunk.value as Value;
-    if (thunk.forcing) throw new MrRuntimeError(`referência circular em '${name}'`);
+    if (thunk.forcing) throw new MrRuntimeError(`circular reference in '${name}'`);
     thunk.forcing = true;
     const value = thunk.make
       ? thunk.make()
@@ -602,8 +602,8 @@ export class Interpreter {
     callerScope: Scope,
   ): Value {
     const def = this.defs.get(type);
-    if (!def) throw new MrRuntimeError(`nó desconhecido: ${type}`);
-    if (++this.depth > 400) throw new MrRuntimeError("recursão profunda demais");
+    if (!def) throw new MrRuntimeError(`unknown node: ${type}`);
+    if (++this.depth > 400) throw new MrRuntimeError("recursion too deep");
 
     try {
       const scope = new Scope(this.global);
@@ -620,7 +620,7 @@ export class Interpreter {
       for (const arg of args) {
         if (arg.name === null) continue;
         if (!inputs.some((p) => p.name === arg.name)) {
-          throw new MrRuntimeError(`${type}: entrada desconhecida '${arg.name}'`);
+          throw new MrRuntimeError(`${type}: unknown input '${arg.name}'`);
         }
         scope.vars.set(arg.name, { expr: arg.value, scope: callerScope });
         bound.add(arg.name);
@@ -629,7 +629,7 @@ export class Interpreter {
       for (const arg of args) {
         if (arg.name !== null) continue;
         while (cursor < inputs.length && bound.has(inputs[cursor].name)) cursor++;
-        if (cursor >= inputs.length) throw new MrRuntimeError(`${type}: argumentos demais`);
+        if (cursor >= inputs.length) throw new MrRuntimeError(`${type}: too many arguments`);
         scope.vars.set(inputs[cursor].name, { expr: arg.value, scope: callerScope });
         bound.add(inputs[cursor].name);
       }
@@ -648,7 +648,7 @@ export class Interpreter {
 
       if (def.builtin) {
         const fn = builtins[def.builtin];
-        if (!fn) throw new MrRuntimeError(`função nativa não suportada: ${def.builtin}`);
+        if (!fn) throw new MrRuntimeError(`unsupported native function: ${def.builtin}`);
         const values: Record<string, Value> = {};
         for (const input of inputs) {
           const thunk = scope.vars.get(input.name);
@@ -684,11 +684,11 @@ export class Interpreter {
         return e.value;
       case "name": {
         const thunk = scope.lookup(e.name);
-        if (!thunk) throw new MrRuntimeError(`linha ${e.line}: nome desconhecido '${e.name}'`);
+        if (!thunk) throw new MrRuntimeError(`line ${e.line}: unknown name '${e.name}'`);
         return this.force(thunk, e.name);
       }
       case "unary":
-        return -asNumber(this.eval(e.arg, scope), "negação");
+        return -asNumber(this.eval(e.arg, scope), "negation");
       case "binary": {
         const a = this.eval(e.left, scope);
         const b = this.eval(e.right, scope);
@@ -710,11 +710,11 @@ export class Interpreter {
       case "member": {
         const object = this.eval(e.object, scope);
         if (!(object instanceof Instance)) {
-          throw new MrRuntimeError(`linha ${e.line}: '${e.name}' acessado em ${describe(object)}`);
+          throw new MrRuntimeError(`line ${e.line}: '${e.name}' accessed on ${describe(object)}`);
         }
         const thunk = object.outputs.get(e.name) ?? object.scope.vars.get(e.name);
         if (!thunk)
-          throw new MrRuntimeError(`linha ${e.line}: ${object.def.name} não tem '${e.name}'`);
+          throw new MrRuntimeError(`line ${e.line}: ${object.def.name} does not have '${e.name}'`);
         return this.force(thunk, e.name);
       }
       case "call": {
@@ -722,8 +722,8 @@ export class Interpreter {
         try {
           return this.instantiate(e.callee, e.args, self, scope);
         } catch (error) {
-          if (error instanceof MrRuntimeError && !error.message.startsWith("linha")) {
-            throw new MrRuntimeError(`linha ${e.line}: ${error.message}`);
+          if (error instanceof MrRuntimeError && !error.message.startsWith("line ")) {
+            throw new MrRuntimeError(`line ${e.line}: ${error.message}`);
           }
           throw error;
         }
