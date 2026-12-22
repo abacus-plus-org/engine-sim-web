@@ -3,8 +3,8 @@ import { Dock, StatusPill } from "./components/Controls";
 import { DynoPanel } from "./components/DynoPanel";
 import { Engine3D, type ViewPreset } from "./components/Engine3D";
 import { EnginePanel } from "./components/EnginePanel";
-import { CylinderStrip, Oscilloscope, Readouts, Tachometer } from "./components/Gauges";
 import { FullscreenToggle } from "./components/FullscreenToggle";
+import { CylinderStrip, Oscilloscope, Readouts, Tachometer } from "./components/Gauges";
 import { GeneratorPanel } from "./components/GeneratorPanel";
 import { Header } from "./components/Header";
 import { SoundPanel } from "./components/SoundPanel";
@@ -14,6 +14,8 @@ import { useKeyboard } from "./hooks/useKeyboard";
 import { useApp } from "./store";
 
 type Tab = "sound" | "create" | "engine" | "dyno";
+
+const VIEW_ORDER: ViewPreset[] = ["iso", "front", "side", "top"];
 
 const TABS: [Tab, ReactNode][] = [
   [
@@ -105,12 +107,14 @@ function Welcome() {
 
 export function App() {
   useKeyboard();
-  useGamepad();
   const status = useApp((s) => s.status);
   const [tab, setTab] = useState<Tab>("sound");
   const [sheetOpen, setSheetOpen] = useState(() => window.innerWidth > 1100);
   const [view, setView] = useState<ViewPreset>("iso");
   const [autoRotate, setAutoRotate] = useState(false);
+  useGamepad({
+    onNextView: () => setView((v) => VIEW_ORDER[(VIEW_ORDER.indexOf(v) + 1) % VIEW_ORDER.length]),
+  });
 
   return (
     <div className="app" data-sheet={sheetOpen ? "open" : "closed"}>
