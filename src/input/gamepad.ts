@@ -25,19 +25,20 @@ export const Btn = {
 export type PadInput = {
   /** 0–1 per button, in the standard order. */
   buttons: number[];
-  leftX: number;
-  leftY: number;
-  rightX: number;
-  rightY: number;
+  /** -1 to 1 per axis: left X, left Y, right X, right Y, then any extras. */
+  axes: number[];
 };
 
 type Family = "playstation" | "xbox" | "nintendo" | "generic";
 
 export type PadInfo = {
+  /** Identifies the controller model, so each keeps its own settings. */
+  key: string;
   name: string;
   family: Family;
   /** False when the browser doesn't know the layout, so buttons may be swapped. */
   recognised: boolean;
+  canVibrate: boolean;
 };
 
 type GamepadState = {
@@ -69,14 +70,45 @@ function describe(pad: Gamepad): PadInfo {
         ? "nintendo"
         : "generic";
   // Chrome: "Name (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)"; Firefox: "054c-0ce6-Name".
-  const name = id
-    .replace(/\s*\((?:STANDARD GAMEPAD|Vendor:).*$/i, "")
-    .replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, "")
-    .trim();
-  return { name: name || "Controller", family, recognised: pad.mapping === "standard" };
+  const ids =
+    /Vendor: (\w+) Product: (\w+)/i.exec(id) ?? /^([0-9a-f]{3,4})-([0-9a-f]{3,4})-/i.exec(id);
+  const model = ids ? `${ids[1]}-${ids[2]}`.toLowerCase().padStart(9, "0") : id;
+  const name =
+    KNOWN_NAMES[model] ??
+    id
+      .replace(/\s*\((?:STANDARD GAMEPAD|Vendor:).*$/i, "")
+      .replace(/^[0-9a-f]{3,4}-[0-9a-f]{3,4}-/i, "")
+      .trim();
+  const recognised = pad.mapping === "standard";
+  return {
+    key: recognised ? model : `${model}:raw`,
+    name: name || "Controller",
+    family,
+    recognised,
+    canVibrate: typeof pad.vibrationActuator?.playEffect === "function",
+  };
 }
 
-const LABELS: Record<Family, Partial<Record<keyof typeof Btn, string>>> = {
+/** Sony pads just call themselves "Wireless Controller". */
+const KNOWN_NAMES: Record<string, string> = {
+  "054c-05c4": "PS4 controller",
+  "054c-09cc": "PS4 controller",
+  "054c-0ce6": "PS5 controller",
+  "054c-0df2": "PS5 Edge controller",
+};
+
+type Labels = Partial<Record<keyof typeof Btn, string>>;
+
+const SHARED_LABELS: Labels = {
+  up: "D-pad ↑",
+  down: "D-pad ↓",
+  left: "D-pad ←",
+  right: "D-pad →",
+  home: "Home",
+  touchpad: "Touchpad",
+};
+
+const LABELS: Record<Family, Labels> = {
   playstation: {
     south: "✕",
     east: "○",
@@ -86,8 +118,11 @@ const LABELS: Record<Family, Partial<Record<keyof typeof Btn, string>>> = {
     r1: "R1",
     l2: "L2",
     r2: "R2",
+    select: "Share",
     start: "Options",
+    l3: "L3",
     r3: "R3",
+    home: "PS",
   },
   xbox: {
     south: "A",
@@ -98,8 +133,11 @@ const LABELS: Record<Family, Partial<Record<keyof typeof Btn, string>>> = {
     r1: "RB",
     l2: "LT",
     r2: "RT",
+    select: "View",
     start: "Menu",
+    l3: "LS",
     r3: "RS",
+    home: "Xbox",
   },
   nintendo: {
     south: "B",
@@ -110,7 +148,9 @@ const LABELS: Record<Family, Partial<Record<keyof typeof Btn, string>>> = {
     r1: "R",
     l2: "ZL",
     r2: "ZR",
+    select: "−",
     start: "+",
+    l3: "L stick",
     r3: "R stick",
   },
   generic: {
@@ -122,13 +162,21 @@ const LABELS: Record<Family, Partial<Record<keyof typeof Btn, string>>> = {
     r1: "R1",
     l2: "L2",
     r2: "R2",
+    select: "Select",
     start: "Start",
+    l3: "L3",
     r3: "R3",
   },
 };
 
-export const buttonLabel = (button: keyof typeof Btn, family: Family) =>
-  LABELS[family][button] ?? button;
+const BUTTON_NAMES = Object.fromEntries(
+  Object.entries(Btn).map(([name, index]) => [index, name as keyof typeof Btn]),
+);
+
+export function buttonLabel(button: number, family: Family): string {
+  const name = BUTTON_NAMES[button];
+  return (name && (LABELS[family][name] ?? SHARED_LABELS[name])) ?? `Button ${button + 1}`;
+}
 
 // ---------------------------------------------------------------------------
 // Reading
@@ -139,6 +187,7 @@ const PRESSED = 0.5;
 const REST_FRAMES = 60;
 
 let activeIndex = -1;
+let activeId = "";
 let latest: PadInput | null = null;
 /** Unrecognised pads may report triggers as axes that rest at -1. */
 const restFrames = new Map<number, number>();
@@ -167,8 +216,9 @@ export function pollGamepad(): PadInput | null {
     restFrames.clear();
     return null;
   }
-  if (pad.index !== activeIndex || !useGamepadInfo.getState().pad) {
+  if (pad.index !== activeIndex || pad.id !== activeId || !useGamepadInfo.getState().pad) {
     activeIndex = pad.index;
+    activeId = pad.id;
     restFrames.clear();
     useGamepadInfo.setState({ pad: describe(pad) });
   }
@@ -185,7 +235,18 @@ export function pollGamepad(): PadInput | null {
       else buttons[Btn.r2] = Math.max(buttons[Btn.r2], (v + 1) / 2);
     }
   }
-  const [leftX = 0, leftY = 0, rightX = 0, rightY = 0] = pad.axes;
-  latest = { buttons, leftX, leftY, rightX, rightY };
+  latest = { buttons, axes: [...pad.axes] };
   return latest;
+}
+
+/** Short buzz on the controller in use, where supported. */
+export function vibrate(strength: number, ms: number) {
+  const pad = (navigator.getGamepads?.() ?? []).find((p) => p?.index === activeIndex);
+  void pad?.vibrationActuator
+    ?.playEffect("dual-rumble", {
+      duration: ms,
+      strongMagnitude: strength,
+      weakMagnitude: strength,
+    })
+    .catch(() => {});
 }

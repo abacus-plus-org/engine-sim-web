@@ -67,7 +67,8 @@ bun scripts/check-generator.ts
 | D-pad up/down       | Previous / next engine |
 | Options / Menu      | Start the app          |
 
-The Controls menu in the top bar shows the connected controller and lights up as you press buttons.
+These are the defaults. The Controls menu in the top bar tests the controller and changes any button;
+settings are kept per controller model in the browser.
 
 ## Deploy
 

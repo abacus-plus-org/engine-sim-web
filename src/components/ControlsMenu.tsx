@@ -1,7 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KEY_HELP } from "../hooks/useKeyboard";
 import { useAnimationFrame } from "../hooks/useTelemetry";
-import { ACTIONS, type Action, isActive } from "../input/actions";
+import {
+  ACTIONS,
+  type ActionId,
+  actionLabel,
+  amountOf,
+  assign,
+  type Binding,
+  bindingLabel,
+  capture,
+  isOn,
+  settingsFor,
+  stickOf,
+  usePadSettings,
+} from "../input/actions";
 import {
   Btn,
   buttonLabel,
@@ -12,7 +25,7 @@ import {
   type PadInput,
   useGamepadInfo,
 } from "../input/gamepad";
-import { Icon, Segmented, usePopover } from "./ui";
+import { Icon, Segmented, Slider, SwitchRow, usePopover } from "./ui";
 
 type Tab = "controller" | "keyboard";
 
@@ -72,7 +85,7 @@ function KeyboardTab() {
   );
 }
 
-const IDLE: PadInput = { buttons: [], leftX: 0, leftY: 0, rightX: 0, rightY: 0 };
+const IDLE: PadInput = { buttons: [], axes: [] };
 
 function ControllerTab({ pad }: { pad: PadInfo | null }) {
   const setTesting = useGamepadInfo((s) => s.setTesting);
@@ -106,45 +119,175 @@ function ControllerTab({ pad }: { pad: PadInfo | null }) {
         <span className="pad-name">{pad.name}</span>
       </div>
       <PadDiagram input={input} pad={pad} />
-      <p className="hint">Try each button. The engine ignores the controller while this is open.</p>
       {!pad.recognised && (
         <p className="hint error">
-          Your browser doesn't recognize this controller, so some buttons may be swapped.
+          Your browser doesn't recognize this controller, so some buttons may be swapped. You can
+          set each one below.
         </p>
       )}
-      <ul className="pad-actions">
-        {ACTIONS.map((action) => (
-          <li key={action.label} data-on={isActive(action.control, input)}>
-            <span>{action.label}</span>
-            <kbd>{controlLabel(action, pad)}</kbd>
-          </li>
-        ))}
-      </ul>
+      <Mapping key={pad.key} pad={pad} input={input} />
     </>
   );
 }
 
-function controlLabel({ control }: Action, pad: PadInfo): string {
-  switch (control) {
-    case "leftStick":
-      return "Left stick";
-    case "rightStickUp":
-      return "Right stick ↑";
-    case "rightStickDown":
-      return "Right stick ↓";
-    case "up":
-      return "D-pad ↑";
-    case "down":
-      return "D-pad ↓";
-    default:
-      return buttonLabel(control, pad.family);
-  }
+/** Every function with its button; tap one, then press the button it should use. */
+function Mapping({ pad, input }: { pad: PadInfo; input: PadInput }) {
+  const saved = usePadSettings((s) => s.saved);
+  const update = usePadSettings((s) => s.update);
+  const reset = usePadSettings((s) => s.reset);
+  const settings = settingsFor(saved, pad.key);
+  const { bindings } = settings;
+  const [waiting, setWaiting] = useState<ActionId | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const rest = useRef<PadInput | null>(null);
+
+  const set = (id: ActionId, binding: Binding | null) => {
+    const result = assign(bindings, id, binding);
+    update(pad.key, { bindings: result.bindings });
+    setNote(
+      result.swapped
+        ? `Swapped: ${actionLabel(result.swapped)} is now ${bindingLabel(result.bindings[result.swapped], pad)}.`
+        : null,
+    );
+    setWaiting(null);
+  };
+
+  useAnimationFrame(() => {
+    const now = latestInput();
+    if (!waiting || !now) return;
+    if (!rest.current) {
+      rest.current = now;
+      return;
+    }
+    const found = capture(waiting, rest.current, now);
+    if (found) set(waiting, found);
+  });
+
+  // Escape cancels the change instead of closing the menu.
+  useEffect(() => {
+    if (!waiting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setWaiting(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [waiting]);
+
+  const isActive = (id: ActionId) => {
+    const binding = bindings[id];
+    if (binding?.type === "stick") {
+      const { x, y } = stickOf(binding, input, settings.deadZone);
+      return x !== 0 || y !== 0;
+    }
+    return id === "throttle" || id === "clutch"
+      ? amountOf(binding, input) > 0
+      : isOn(binding, input);
+  };
+
+  return (
+    <>
+      <p className="hint">
+        Press buttons to test them; the engine ignores the controller while this is open. To change
+        one, choose it below, then press the button you want.
+      </p>
+      {note && (
+        <p className="hint pad-note" role="status">
+          {note}
+        </p>
+      )}
+      <ul className="pad-actions">
+        {ACTIONS.map(({ id, label }) => (
+          <li key={id} data-on={!waiting && isActive(id)} data-waiting={waiting === id}>
+            <button
+              type="button"
+              aria-label={`Change ${label}`}
+              onClick={() => {
+                rest.current = null;
+                setNote(null);
+                setWaiting(waiting === id ? null : id);
+              }}
+            >
+              <span>{label}</span>
+              <kbd>
+                {waiting === id
+                  ? id === "view"
+                    ? "Move a stick…"
+                    : "Press a button…"
+                  : bindingLabel(bindings[id], pad)}
+              </kbd>
+            </button>
+            {waiting === id && (
+              <button
+                type="button"
+                className="pad-clear"
+                aria-label={`Clear ${label}`}
+                onClick={() => set(id, null)}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <div className="pad-feel">
+        <Slider
+          label="Stick dead zone"
+          value={settings.deadZone * 100}
+          min={5}
+          max={40}
+          step={1}
+          unit="%"
+          onChange={(v) => update(pad.key, { deadZone: v / 100 })}
+        />
+        <h4>Throttle response</h4>
+        <Segmented
+          size="sm"
+          label="Throttle response"
+          value={settings.throttleCurve}
+          options={[
+            [1.8, "Gentle"],
+            [1, "Normal"],
+            [0.6, "Quick"],
+          ]}
+          onChange={(throttleCurve) => update(pad.key, { throttleCurve })}
+        />
+        <SwitchRow
+          label="Invert view up / down"
+          checked={settings.invertView}
+          onChange={(invertView) => update(pad.key, { invertView })}
+        />
+        {pad.canVibrate && (
+          <SwitchRow
+            label="Vibrate at the rev limiter"
+            checked={settings.vibrate}
+            onChange={(vibrate) => update(pad.key, { vibrate })}
+          />
+        )}
+        <button
+          type="button"
+          className="pill block"
+          disabled={!saved[pad.key]}
+          onClick={() => {
+            reset(pad.key);
+            setWaiting(null);
+            setNote(null);
+          }}
+        >
+          <Icon name="reset" size={16} />
+          Reset this controller
+        </button>
+      </div>
+    </>
+  );
 }
 
 /** Simple controller drawing whose parts light up as they are used. */
 function PadDiagram({ input, pad }: { input: PadInput; pad: PadInfo }) {
   const on = (button: number) => isDown(input, button);
-  const label = (button: keyof typeof Btn) => buttonLabel(button, pad.family);
+  const label = (button: keyof typeof Btn) => buttonLabel(Btn[button], pad.family);
   const face = [
     ["north", 208, 52],
     ["west", 190, 70],
@@ -166,8 +309,8 @@ function PadDiagram({ input, pad }: { input: PadInput; pad: PadInfo }) {
     ["r1", 186],
   ] as const;
   const sticks = [
-    [92, 108, input.leftX, input.leftY, Btn.l3],
-    [164, 108, input.rightX, input.rightY, Btn.r3],
+    [92, 108, input.axes[0] ?? 0, input.axes[1] ?? 0, Btn.l3],
+    [164, 108, input.axes[2] ?? 0, input.axes[3] ?? 0, Btn.r3],
   ] as const;
 
   return (
