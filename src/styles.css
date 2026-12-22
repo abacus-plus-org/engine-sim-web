@@ -2814,6 +2814,112 @@ body,
   font-weight: 400;
 }
 
+/* Controls menu */
+.controls-menu > .round {
+  position: relative;
+}
+.connected-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+}
+.controls-menu > .round .connected-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+}
+/* Open menus sit above the engine controls */
+.topbar {
+  z-index: 30;
+}
+.menu.controls {
+  width: 320px;
+  background: #1c1c1e;
+}
+.menu.controls > .segmented {
+  margin-bottom: 14px;
+}
+.pad-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 8px 10px;
+  text-align: center;
+  color: var(--text-2);
+}
+.pad-empty b {
+  color: var(--text);
+  font-weight: 600;
+}
+.pad-empty .hint {
+  margin: 0;
+}
+.pad-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.pad-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad {
+  display: block;
+  width: 100%;
+  margin: 12px 0 6px;
+}
+.pad .body {
+  fill: rgb(255 255 255 / 0.04);
+  stroke: rgb(255 255 255 / 0.16);
+}
+.pad .well {
+  fill: rgb(0 0 0 / 0.35);
+  stroke: rgb(255 255 255 / 0.12);
+}
+.pad .part {
+  fill: rgb(255 255 255 / 0.12);
+}
+.pad .fill,
+.pad [data-on="true"] .part {
+  fill: var(--fire);
+}
+.pad text {
+  fill: var(--text-2);
+  font: 600 8px var(--font-sans);
+  text-anchor: middle;
+}
+.pad [data-on="true"] text {
+  fill: #0a0a0b;
+}
+.pad-actions {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.pad-actions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--text-2);
+}
+.pad-actions li[data-on="true"] {
+  background: var(--fill);
+  color: var(--text);
+}
+.pad-actions li[data-on="true"] kbd {
+  background: var(--fire);
+  color: #0a0a0b;
+}
+
 /* Phones: everything on one screen, controls always in reach */
 @media (width <= 860px), (height <= 500px) and (pointer: coarse) {
   :root {
@@ -3189,7 +3295,7 @@ body,
   .key kbd,
   .switch-row kbd,
   .palette kbd,
-  .bar .anchor:has(> [aria-label="Keyboard shortcuts"]) {
+  .controls-menu[data-connected="false"] {
     display: none !important;
   }
 }

@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { DEAD_ZONE, STICK_SHIFT } from "../input/actions";
+import { Btn, isDown, type PadInput, pollGamepad, useGamepadInfo } from "../input/gamepad";
 import { catalog } from "../mr/catalog";
 import { useApp } from "../store";
 
@@ -6,46 +8,24 @@ import { useApp } from "../store";
 export const ROTATE_EVENT = "gamepad-rotate";
 export type RotateDetail = { x: number; y: number };
 
-/** Standard button order (PlayStation / Xbox). */
-const BUTTON = {
-  l1: 4,
-  r1: 5,
-  r2: 7,
-  options: 9,
-  r3: 11,
-  up: 12,
-  down: 13,
-  touchpad: 17,
-} as const;
+const SLOW_MOTION = 0.1;
+/** Ignores resting noise so a connected controller never fights the on-screen controls. */
+const settle = (v: number) => (v < 0.02 ? 0 : v > 0.98 ? 1 : v);
 
-const SHIFT_AT = 0.6;
-const DEAD_ZONE = 0.1;
+/** Drives the engine with a game controller. Reads it every frame. */
+export function useGamepad({ onNextView }: { onNextView: () => void }) {
+  const nextView = useRef(onNextView);
+  nextView.current = onNextView;
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-
-/** Game controller support. Reads the first connected controller every frame. */
-export function useGamepad() {
   useEffect(() => {
     let frame = 0;
     let held = new Set<number>();
     let stickY = 0;
-    let padThrottle = 0;
+    let throttle = 0;
+    let clutch = 0;
     let cranking = false;
-    /** Non-standard pads report triggers as axes resting at -1, but read 0 until first moved. */
-    const triggerAxes = new Set<number>();
-
-    const readThrottle = (pad: Gamepad) => {
-      let value = pad.buttons[BUTTON.r2]?.value ?? 0;
-      if (pad.mapping !== "standard") {
-        for (const axis of [4, 5]) {
-          const v = pad.axes[axis];
-          if (v === undefined) continue;
-          if (v < -0.9) triggerAxes.add(axis);
-          if (triggerAxes.has(axis)) value = Math.max(value, (v + 1) / 2);
-        }
-      }
-      return value < 0.02 ? 0 : clamp01(value);
-    };
+    let slow = false;
+    let driving = false;
 
     const shift = (by: number) => {
       const { controls, info, setControls } = useApp.getState();
@@ -60,63 +40,84 @@ export function useGamepad() {
       void selectSource(catalog[(from + by + catalog.length) % catalog.length].id);
     };
 
-    const read = (pad: Gamepad) => {
+    const drive = (input: PadInput) => {
       const app = useApp.getState();
-      const down = new Set<number>();
-      pad.buttons.forEach((b, i) => {
-        if (b.pressed) down.add(i);
-      });
+      const { controls, setControls } = app;
+      const down = new Set(input.buttons.flatMap((_, i) => (isDown(input, i) ? [i] : [])));
       const pressed = (b: number) => down.has(b) && !held.has(b);
 
-      // Only write when the trigger moves, so the slider and keyboard keep working.
-      const throttle = readThrottle(pad);
-      if (Math.abs(throttle - padThrottle) > 0.004 || (throttle === 0 && padThrottle !== 0)) {
-        padThrottle = throttle;
-        app.setControls({ throttle });
-      }
+      if (pressed(Btn.start)) void app.power();
 
-      if (pressed(BUTTON.l1)) app.setControls({ ignition: !app.controls.ignition });
-      if (down.has(BUTTON.r1) !== cranking) {
+      // Only write what moved, so the slider and keyboard keep working.
+      const r2 = settle(input.buttons[Btn.r2]);
+      if (r2 !== throttle) {
+        throttle = r2;
+        setControls({ throttle });
+      }
+      const l2 = settle(input.buttons[Btn.l2]);
+      if (l2 !== clutch) {
+        clutch = l2;
+        setControls({ clutch: 1 - clutch });
+      }
+      if (down.has(Btn.r1) !== cranking) {
         cranking = !cranking;
-        app.setControls({ starter: cranking });
+        setControls({ starter: cranking });
       }
-      if (pressed(BUTTON.options)) void app.power();
-      if (pressed(BUTTON.r3)) app.setControls({ clutch: 1, gear: -1 });
+      if (down.has(Btn.west) !== slow) {
+        slow = !slow;
+        setControls({ simulationSpeed: slow ? SLOW_MOTION : 1 });
+      }
 
-      const y = pad.axes[3] ?? 0;
-      if (y < -SHIFT_AT && stickY >= -SHIFT_AT) shift(1);
-      else if (y > SHIFT_AT && stickY <= SHIFT_AT) shift(-1);
+      if (pressed(Btn.l1)) setControls({ ignition: !controls.ignition });
+      if (pressed(Btn.r3)) setControls({ gear: -1 });
+      if (pressed(Btn.south)) setControls({ dyno: { enabled: !controls.dyno.enabled } });
+      if (pressed(Btn.east)) setControls({ dyno: { hold: !controls.dyno.hold } });
+      if (pressed(Btn.north)) nextView.current();
+      if (pressed(Btn.up)) changeEngine(-1);
+      if (pressed(Btn.down) || pressed(Btn.touchpad)) changeEngine(1);
+
+      const y = input.rightY;
+      if (y < -STICK_SHIFT && stickY >= -STICK_SHIFT) shift(1);
+      else if (y > STICK_SHIFT && stickY <= STICK_SHIFT) shift(-1);
       stickY = y;
 
-      if (pressed(BUTTON.up)) changeEngine(-1);
-      if (pressed(BUTTON.down) || pressed(BUTTON.touchpad)) changeEngine(1);
-      held = down;
-
-      const [lx = 0, ly = 0] = pad.axes;
-      if (Math.abs(lx) > DEAD_ZONE || Math.abs(ly) > DEAD_ZONE) {
-        const detail: RotateDetail = { x: lx, y: ly };
+      const { leftX: x, leftY } = input;
+      if (Math.abs(x) > DEAD_ZONE || Math.abs(leftY) > DEAD_ZONE) {
+        const detail: RotateDetail = { x, y: leftY };
         window.dispatchEvent(new CustomEvent(ROTATE_EVENT, { detail }));
       }
+      held = down;
     };
 
-    /** Unplugging must not leave the starter cranking or the throttle open. */
+    /** Unplugging or testing must not leave the starter cranking or the throttle open. */
     const release = () => {
       const { setControls } = useApp.getState();
       if (cranking) setControls({ starter: false });
-      if (padThrottle > 0) setControls({ throttle: 0 });
-      held = new Set();
+      if (throttle > 0) setControls({ throttle: 0 });
+      if (clutch > 0) setControls({ clutch: 1 });
+      if (slow) setControls({ simulationSpeed: 1 });
       stickY = 0;
-      padThrottle = 0;
+      throttle = 0;
+      clutch = 0;
       cranking = false;
-      triggerAxes.clear();
+      slow = false;
     };
 
-    let connected = false;
     const loop = () => {
-      const pad = navigator.getGamepads?.().find((p) => p?.connected);
-      if (pad) read(pad);
-      else if (connected) release();
-      connected = !!pad;
+      const input = pollGamepad();
+      if (input && !useGamepadInfo.getState().testing) {
+        if (!driving) {
+          // Buttons already down when driving (re)starts shouldn't trigger anything.
+          held = new Set(input.buttons.flatMap((_, i) => (isDown(input, i) ? [i] : [])));
+          held.delete(Btn.start);
+          stickY = input.rightY;
+        }
+        driving = true;
+        drive(input);
+      } else {
+        if (driving) release();
+        driving = false;
+      }
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);

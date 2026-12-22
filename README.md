@@ -54,13 +54,20 @@ bun scripts/check-generator.ts
 | PlayStation / Xbox  | Action                 |
 | ------------------- | ---------------------- |
 | R2 / RT             | Throttle               |
+| L2 / LT             | Clutch                 |
 | L1 / LB             | Ignition               |
 | R1 / RB (hold)      | Starter motor          |
 | Right stick up/down | Gears                  |
 | Right stick click   | Neutral                |
 | Left stick          | Turn the view          |
+| Triangle / Y        | Next camera            |
+| Square / X (hold)   | Slow motion            |
+| Cross / A           | Dyno on / off          |
+| Circle / B          | Dyno: hold RPM         |
 | D-pad up/down       | Previous / next engine |
 | Options / Menu      | Start the app          |
+
+The Controls menu in the top bar shows the connected controller and lights up as you press buttons.
 
 ## Deploy
 

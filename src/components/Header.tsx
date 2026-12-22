@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KEY_HELP } from "../hooks/useKeyboard";
 import { catalog } from "../mr/catalog";
 import type { Quality } from "../sim/protocol";
 import type { EngineSpec } from "../sim/spec";
 import { useApp } from "../store";
 import { engineSummary, useUnits } from "../units";
+import { ControlsMenu } from "./ControlsMenu";
 import type { ViewPreset } from "./Engine3D";
 import { FullscreenToggle } from "./FullscreenToggle";
 import { Icon, type IconName, Range, Segmented, SwitchRow, usePopover } from "./ui";
@@ -254,40 +254,6 @@ function AudioMenu() {
   );
 }
 
-function KeysMenu() {
-  const { open, setOpen, ref } = usePopover();
-  return (
-    <div className="anchor" ref={ref}>
-      <button
-        type="button"
-        className="round"
-        aria-label="Keyboard shortcuts"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        <Icon name="keyboard" />
-      </button>
-      {open && (
-        <div className="popover menu">
-          <h4>Keyboard shortcuts</h4>
-          <table className="keys">
-            <tbody>
-              {KEY_HELP.map(([key, what]) => (
-                <tr key={key}>
-                  <td>
-                    <kbd>{key}</kbd>
-                  </td>
-                  <td>{what}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
 const VIEWS: [ViewPreset, string, IconName][] = [
   ["iso", "Perspective", "iso"],
   ["front", "Front", "front"],
@@ -374,7 +340,7 @@ export function Header({
           onAutoRotate={onAutoRotate}
         />
         <AudioMenu />
-        <KeysMenu />
+        <ControlsMenu />
         <FullscreenToggle />
         <span className="bar-sep" />
         <button
