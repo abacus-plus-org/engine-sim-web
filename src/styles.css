@@ -2905,19 +2905,59 @@ body,
 .pad-actions li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin: 0 -8px;
-  padding: 6px 8px;
   border-radius: 8px;
   color: var(--text-2);
 }
-.pad-actions li[data-on="true"] {
+.pad-actions li:hover {
+  background: var(--fill);
+}
+.pad-actions li > button {
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.pad-actions li > button:first-child {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  text-align: left;
+}
+.pad-actions li[data-on="true"],
+.pad-actions li[data-waiting="true"] {
   background: var(--fill);
   color: var(--text);
 }
-.pad-actions li[data-on="true"] kbd {
+.pad-actions li[data-on="true"] kbd,
+.pad-actions li[data-waiting="true"] kbd {
   background: var(--fire);
   color: #0a0a0b;
+}
+.pad-actions .pad-clear {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.pad-note {
+  color: var(--fire);
+}
+.pad-feel {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+.pad-feel .field,
+.pad-feel h4,
+.pad-feel .segmented {
+  margin: 0;
 }
 
 /* Phones: everything on one screen, controls always in reach */
