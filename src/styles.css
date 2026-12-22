@@ -2960,6 +2960,10 @@ body,
   margin: 0;
 }
 
+.pad-feel .hint {
+  margin: 6px 0 0;
+}
+
 /* Phones: everything on one screen, controls always in reach */
 @media (width <= 860px), (height <= 500px) and (pointer: coarse) {
   :root {

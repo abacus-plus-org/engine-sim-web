@@ -260,11 +260,18 @@ function Mapping({ pad, input }: { pad: PadInfo; input: PadInput }) {
           onChange={(invertView) => update(pad.key, { invertView })}
         />
         {pad.canVibrate && (
-          <SwitchRow
-            label="Vibrate at the rev limiter"
-            checked={settings.vibrate}
-            onChange={(vibrate) => update(pad.key, { vibrate })}
-          />
+          <div>
+            <Slider
+              label="Engine vibration"
+              value={settings.vibration * 100}
+              min={0}
+              max={100}
+              step={5}
+              unit="%"
+              onChange={(v) => update(pad.key, { vibration: v / 100 })}
+            />
+            <p className="hint">Follows the engine as it runs. Set to 0 to turn it off.</p>
+          </div>
         )}
         <button
           type="button"

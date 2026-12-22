@@ -82,7 +82,8 @@ export type PadSettings = {
   /** Throttle curve exponent: above 1 is gentler at the start, below 1 is sharper. */
   throttleCurve: number;
   invertView: boolean;
-  vibrate: boolean;
+  /** Engine vibration felt in the controller, 0 (off) to 1. */
+  vibration: number;
 };
 
 const DEFAULTS: PadSettings = {
@@ -90,7 +91,7 @@ const DEFAULTS: PadSettings = {
   deadZone: 0.1,
   throttleCurve: 1,
   invertView: false,
-  vibrate: false,
+  vibration: 0.7,
 };
 
 const STORAGE_KEY = "engine-sim-web:controllers";
