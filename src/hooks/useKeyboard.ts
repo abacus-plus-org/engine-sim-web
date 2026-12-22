@@ -3,15 +3,15 @@ import { useApp } from "../store";
 
 /** Keyboard layout inspired by the original engine-sim. */
 export const KEY_HELP: [string, string][] = [
-  ["A", "Liga/desliga ignição"],
-  ["S (segurar)", "Motor de partida"],
-  ["Q / W / E / R", "Acelerador 1% / 10% / 20% / 100% (enquanto segura)"],
-  ["Espaço + roda", "Ajuste fino do acelerador (trava)"],
-  ["↑ / ↓", "Sobe / desce marcha"],
-  ["Shift (segurar)", "Embreagem"],
-  ["D", "Liga/desliga dinamômetro"],
-  ["H", "Dinamômetro: segurar rotação"],
-  ["1 … 5", "Câmera lenta (segurar)"],
+  ["A", "Toggle ignition"],
+  ["S (hold)", "Starter"],
+  ["Q / W / E / R", "Throttle 1% / 10% / 20% / 100% (while held)"],
+  ["Space + wheel", "Fine throttle adjust (lock)"],
+  ["↑ / ↓", "Up / down gear"],
+  ["Shift (hold)", "Clutch"],
+  ["D", "Toggle dyno"],
+  ["H", "Dyno: hold RPM"],
+  ["1 … 5", "Slow motion (hold)"],
 ];
 
 const HOLD_THROTTLE: Record<string, number> = { KeyQ: 0.01, KeyW: 0.1, KeyE: 0.2, KeyR: 1 };

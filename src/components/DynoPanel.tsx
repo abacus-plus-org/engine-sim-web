@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAnimationFrame } from "../hooks/useTelemetry";
 import { useApp } from "../store";
-import { fmt, units } from "../units";
+import { fmt, power, powerUnit, torque, torqueUnit, useUnits } from "../units";
 import { Icon, Section, Slider, SwitchRow } from "./ui";
 
 type Point = { rpm: number; torque: number; power: number };
@@ -23,6 +23,7 @@ export function DynoPanel() {
     power: null,
   });
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const metric = useUnits((u) => u.metric);
 
   // Clear when the engine changes.
   useEffect(() => {
@@ -52,13 +53,15 @@ export function DynoPanel() {
     });
   }, [client]);
 
-  useAnimationFrame(() => drawChart(canvasRef.current, [...points.current.values()], redline));
+  useAnimationFrame(() =>
+    drawChart(canvasRef.current, [...points.current.values()], redline, metric),
+  );
 
   const running = controls.dyno.enabled && !controls.dyno.hold;
 
   return (
     <div className="panel">
-      <Section title="Medir torque e potência" icon="chart">
+      <Section title="Measure torque and power" icon="chart">
         <div className="row">
           <button
             type="button"
@@ -78,7 +81,7 @@ export function DynoPanel() {
             }}
           >
             <Icon name={running ? "stop" : "play"} size={16} />
-            {running ? "Parar medição" : "Medir do lento ao corte"}
+            {running ? "Stop measurement" : "Measure from idle to limiter"}
           </button>
           <button
             type="button"
@@ -89,15 +92,17 @@ export function DynoPanel() {
             }}
           >
             <Icon name="trash" size={16} />
-            Apagar gráfico
+            Clear graph
           </button>
         </div>
-        {!controls.ignition && <p className="hint error">Ligue a ignição e dê partida antes.</p>}
+        {!controls.ignition && (
+          <p className="hint error">Turn on the ignition and start the engine first.</p>
+        )}
       </Section>
 
-      <Section title="Rotação fixa" icon="lock">
+      <Section title="Fixed RPM" icon="lock">
         <SwitchRow
-          label="Travar o motor numa rotação"
+          label="Lock engine at an RPM"
           kbd="H"
           checked={controls.dyno.enabled && controls.dyno.hold}
           onChange={(on) =>
@@ -109,7 +114,7 @@ export function DynoPanel() {
         {controls.dyno.enabled && controls.dyno.hold && (
           <Slider
             icon="gauge"
-            label="Rotação travada"
+            label="Locked RPM"
             value={controls.dyno.rpm || 3000}
             min={500}
             max={Math.ceil(redline / 500) * 500}
@@ -120,32 +125,42 @@ export function DynoPanel() {
         )}
       </Section>
 
-      <Section title="Resultado" icon="trendingUp">
+      <Section title="Result" icon="trendingUp">
         <div className="chart">
-          <canvas ref={canvasRef} aria-label="Curvas de torque e potência" />
+          <canvas ref={canvasRef} aria-label="Torque and power curves" />
         </div>
         <div className="legend">
           <span>
-            <i /> Torque (N·m)
+            <i /> Torque ({torqueUnit(metric)})
           </span>
           <span>
-            <i className="power" /> Potência (cv)
+            <i className="power" /> Power ({powerUnit(metric)})
           </span>
         </div>
         <dl className="stats two">
           <div className="stat">
-            <dt>Torque máx.</dt>
+            <dt>Max torque</dt>
             <dd>
-              {summary.torque ? fmt(summary.torque.torque, 0) : "–"}
-              <small>N·m @ {summary.torque ? fmt(summary.torque.rpm, 0) : "–"}</small>
+              {summary.torque ? fmt(torque(summary.torque.torque, metric), 0) : "–"}
+              <small>
+                {torqueUnit(metric)} @ {summary.torque ? fmt(summary.torque.rpm, 0) : "–"}
+              </small>
             </dd>
+            {summary.torque && (
+              <dd className="stat-alt">
+                {fmt(torque(summary.torque.torque, !metric), 0)} {torqueUnit(!metric)}
+              </dd>
+            )}
           </div>
           <div className="stat">
-            <dt>Potência máx.</dt>
+            <dt>Max power</dt>
             <dd>
-              {summary.power ? fmt(units.toCv(summary.power.power), 0) : "–"}
-              <small>cv @ {summary.power ? fmt(summary.power.rpm, 0) : "–"}</small>
+              {summary.power ? fmt(power(summary.power.power, metric), 0) : "–"}
+              <small>
+                {powerUnit(metric)} @ {summary.power ? fmt(summary.power.rpm, 0) : "–"}
+              </small>
             </dd>
+            {summary.power && <dd className="stat-alt">{fmt(summary.power.power / 1000, 0)} kW</dd>}
           </div>
         </dl>
       </Section>
@@ -153,7 +168,12 @@ export function DynoPanel() {
   );
 }
 
-function drawChart(canvas: HTMLCanvasElement | null, data: Point[], redline: number) {
+function drawChart(
+  canvas: HTMLCanvasElement | null,
+  data: Point[],
+  redline: number,
+  metric: boolean,
+) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const { clientWidth: w, clientHeight: h } = canvas;
@@ -168,9 +188,11 @@ function drawChart(canvas: HTMLCanvasElement | null, data: Point[], redline: num
 
   const pad = { l: 34, r: 34, t: 8, b: 20 };
   const maxRpm = Math.ceil((redline * 1.1) / 1000) * 1000;
-  const sorted = data.sort((a, b) => a.rpm - b.rpm);
+  const sorted = data
+    .map((p) => ({ rpm: p.rpm, torque: torque(p.torque, metric), power: power(p.power, metric) }))
+    .sort((a, b) => a.rpm - b.rpm);
   const maxTorque = Math.max(100, ...sorted.map((p) => p.torque)) * 1.15;
-  const maxPower = Math.max(50, ...sorted.map((p) => units.toCv(p.power))) * 1.15;
+  const maxPower = Math.max(50, ...sorted.map((p) => p.power)) * 1.15;
   const x = (rpm: number) => pad.l + (rpm / maxRpm) * (w - pad.l - pad.r);
   const yT = (v: number) => h - pad.b - (v / maxTorque) * (h - pad.t - pad.b);
   const yP = (v: number) => h - pad.b - (v / maxPower) * (h - pad.t - pad.b);
@@ -203,5 +225,5 @@ function drawChart(canvas: HTMLCanvasElement | null, data: Point[], redline: num
     ctx.stroke();
   };
   line("#f5f5f7", (p) => yT(p.torque));
-  line("rgba(245,245,247,0.4)", (p) => yP(units.toCv(p.power)));
+  line("rgba(245,245,247,0.4)", (p) => yP(p.power));
 }

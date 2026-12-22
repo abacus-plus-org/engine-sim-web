@@ -2780,3 +2780,416 @@ kbd {
     scrollbar-color: rgb(255 255 255 / 0.22) transparent;
   }
 }
+
+/* The app fills the screen and never scrolls as a page */
+html,
+body,
+#root {
+  background: #000;
+  width: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.welcome-card .fullscreen-toggle {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* The same value in another unit */
+.input-alt,
+.stat-alt {
+  color: var(--text-3);
+  font-size: 12px;
+}
+.input-alt {
+  display: block;
+  margin-top: 4px;
+}
+.stat .stat-alt {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Phones: everything on one screen, controls always in reach */
+@media (width <= 860px), (height <= 500px) and (pointer: coarse) {
+  :root {
+    --m-pad: 10px;
+    --m-top: max(var(--m-pad), env(safe-area-inset-top));
+    --m-bottom: max(var(--m-pad), env(safe-area-inset-bottom));
+    --m-dock: 172px;
+  }
+  .app {
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 8px;
+    height: 100dvh;
+    min-height: 0;
+    padding: var(--m-top) max(var(--m-pad), env(safe-area-inset-right)) var(--m-bottom)
+      max(var(--m-pad), env(safe-area-inset-left));
+    display: flex;
+    overflow: hidden;
+  }
+  .topbar,
+  .status,
+  .cluster,
+  .dock,
+  .app[data-sheet="open"] .dock {
+    position: relative;
+    inset: auto;
+    transform: none;
+    margin: 0;
+  }
+  .topbar {
+    z-index: 40;
+    flex: none;
+    order: -3;
+    gap: 8px;
+  }
+  .topbar-spacer {
+    display: none;
+  }
+  .topbar > .anchor {
+    flex: 1;
+    min-width: 0;
+  }
+  .topbar > .bar {
+    flex: none;
+  }
+  .bar .anchor {
+    position: static;
+  }
+  .bar .round {
+    width: 36px;
+    height: 36px;
+  }
+  .bar {
+    gap: 0;
+  }
+  .engine-trigger {
+    gap: 9px;
+    width: 100%;
+    min-width: 0;
+    padding-right: 4px;
+  }
+  .engine-trigger .label {
+    overflow: hidden;
+  }
+  .engine-trigger .meta {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-size: 11.5px;
+    overflow: hidden;
+  }
+  .engine-trigger .chev {
+    width: 20px;
+  }
+  .palette {
+    width: calc(100vw - 2 * var(--m-pad));
+    max-height: calc(100dvh - 100px);
+  }
+  .stage {
+    flex: 1 1 0;
+    order: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    position: relative;
+    inset: auto;
+  }
+  .stage canvas {
+    touch-action: none;
+    position: absolute;
+    inset: 0;
+  }
+  .status {
+    z-index: 19;
+    flex: none;
+    order: -2;
+    align-self: center;
+    gap: 9px;
+    height: 36px;
+    padding: 0 16px;
+    display: flex;
+  }
+  .status-sub {
+    color: var(--text-2);
+    display: inline;
+  }
+  .status:is([data-state="running"], [data-state="limiter"]) .status-sub {
+    display: none;
+  }
+  .toast {
+    top: calc(var(--m-top) + 108px);
+    left: 50%;
+    transform: translate(-50%);
+    position: absolute;
+    inset-inline-end: auto;
+  }
+  .cluster {
+    box-sizing: border-box;
+    border-radius: 24px;
+    flex: none;
+    order: 1;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 14px;
+    width: auto;
+    min-width: 0;
+    padding: 12px 16px 12px 12px;
+  }
+  .tach {
+    grid-row: 1 / 3;
+    height: 128px;
+    margin: 0;
+  }
+  .hero {
+    padding: 0 0 8px;
+  }
+  .hero,
+  .metrics,
+  .metric {
+    min-width: 0;
+  }
+  .metrics {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .metric dt {
+    text-overflow: ellipsis;
+    font-size: 11px;
+    display: block;
+    overflow: hidden;
+  }
+  .metric dt svg {
+    display: none;
+  }
+  .metric dd {
+    margin: 0;
+    font-size: 15px;
+  }
+  .traces {
+    grid-column: 1 / -1;
+    padding-top: 10px;
+  }
+  .perf,
+  .perf.warn,
+  .perf.danger {
+    display: none;
+  }
+  .dock,
+  .app[data-sheet="open"] .dock {
+    box-sizing: border-box;
+    height: var(--m-dock);
+    white-space: nowrap;
+    border-radius: 28px;
+    flex: none;
+    order: 2;
+    grid-template-rows: 48px 40px 44px;
+    grid-template-columns: 1fr 1fr 60px;
+    align-content: center;
+    align-items: center;
+    gap: 10px 8px;
+    width: auto;
+    padding: 10px 12px;
+    display: grid;
+  }
+  .key,
+  .key.icon-only {
+    --h: 48px;
+    justify-content: center;
+    width: auto;
+    height: 48px;
+    padding: 0 12px;
+  }
+  .key:not(.icon-only) {
+    padding: 0 12px;
+  }
+  .key:not(.icon-only) span:not(.led) {
+    display: inline;
+  }
+  .key.clutch {
+    grid-area: 1 / 3;
+  }
+  .dock .throttle {
+    grid-area: 2 / 1 / auto / -1;
+    order: 0;
+    grid-template-columns: auto 1fr auto;
+    width: auto;
+    padding: 0 6px;
+  }
+  .dock .range {
+    touch-action: none;
+  }
+  .dock .gearbox {
+    --gap: 3px;
+    --pad: 3px;
+    --size: min(38px, calc((100vw - 2 * var(--m-pad) - 24px - 30px) / 9));
+    grid-area: 3 / 1 / auto / -1;
+    justify-self: center;
+  }
+  .sheet {
+    z-index: 30;
+    top: calc(var(--m-top) + var(--bar-h) + 8px);
+    bottom: calc(var(--m-bottom) + var(--m-dock) + 8px);
+    left: max(var(--m-pad), env(safe-area-inset-left));
+    right: max(var(--m-pad), env(safe-area-inset-right));
+    background: #141416;
+    width: auto;
+    height: auto;
+    position: absolute;
+  }
+  .sheet[data-open="false"] {
+    display: none;
+  }
+  .welcome {
+    background: #050506b8;
+    position: fixed;
+  }
+  .welcome-card {
+    border-radius: 30px;
+    padding: 28px 22px 22px;
+  }
+}
+@media (width <= 860px) and (height <= 780px), (height <= 500px) and (pointer: coarse) {
+  .traces {
+    display: none;
+  }
+}
+@media (width <= 860px) and (height <= 640px) {
+  .status-sub {
+    display: none;
+  }
+  .app {
+    gap: 6px;
+  }
+  :root {
+    --m-dock: 156px;
+  }
+  .dock,
+  .app[data-sheet="open"] .dock {
+    gap: 4px 8px;
+    padding: 8px 12px;
+  }
+  .tach {
+    height: 104px;
+  }
+  .cluster {
+    grid-template-columns: 112px minmax(0, 1fr);
+    padding-block: 8px;
+  }
+}
+@media (width <= 380px) {
+  .bar .round {
+    width: 32px;
+    height: 36px;
+  }
+  .bar-sep {
+    margin: 0 2px;
+  }
+  .engine-trigger .chev {
+    display: none;
+  }
+  .engine-trigger .engine-glyph {
+    width: 34px;
+    height: 34px;
+    font-size: 11px;
+  }
+  .metric dt {
+    font-size: 10px;
+  }
+  .metric dd {
+    font-size: 14px;
+  }
+}
+/* Phones held sideways */
+@media (height <= 500px) and (pointer: coarse) {
+  :root {
+    --m-dock: 60px;
+  }
+  .app {
+    grid-template-rows: auto minmax(0, 1fr) var(--m-dock);
+    grid-template-columns: minmax(0, 1fr) 300px;
+    display: grid;
+  }
+  .topbar {
+    grid-area: 1 / 1 / auto / -1;
+  }
+  .topbar > .anchor {
+    flex: 0 1 300px;
+  }
+  .topbar-spacer {
+    display: block;
+  }
+  .stage {
+    grid-area: 2 / 1;
+  }
+  .status {
+    grid-area: 1 / 1 / auto / -1;
+    place-self: center;
+    z-index: 41;
+  }
+  .status-sub {
+    display: none;
+  }
+  .cluster {
+    grid-area: 2 / 2;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-self: center;
+  }
+  .tach {
+    height: 104px;
+  }
+  .metric dt {
+    font-size: 10.5px;
+  }
+  .dock,
+  .app[data-sheet="open"] .dock {
+    grid-area: 3 / 1 / auto / -1;
+    grid-template-rows: 44px;
+    grid-template-columns: auto auto 1fr auto 52px;
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .key,
+  .key.icon-only {
+    --h: 44px;
+    height: 44px;
+  }
+  .key.clutch {
+    grid-area: 1 / 5;
+  }
+  .dock .throttle {
+    grid-area: 1 / 3;
+  }
+  .dock .gearbox {
+    --size: 26px;
+    grid-area: 1 / 4;
+  }
+  .sheet {
+    left: auto;
+    width: min(380px, 60vw);
+  }
+  .welcome-card {
+    gap: 10px;
+    padding: 16px 22px;
+  }
+  .steps li {
+    padding-block: 6px;
+  }
+}
+/* No keyboard hints on touch screens */
+@media (pointer: coarse) {
+  .keys-hint,
+  .status kbd,
+  .key kbd,
+  .switch-row kbd,
+  .palette kbd,
+  .bar .anchor:has(> [aria-label="Keyboard shortcuts"]) {
+    display: none !important;
+  }
+}

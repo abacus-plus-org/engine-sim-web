@@ -3,11 +3,20 @@ import { specFromMr } from "../mr/catalog";
 import { get, set } from "../sim/edit";
 import type { EngineSpec, HarmonicLobe } from "../sim/spec";
 import { useApp } from "../store";
-import { fmt } from "../units";
+import {
+  dimension,
+  engineSize,
+  fmt,
+  inertia,
+  mass,
+  tireRadius,
+  torqueField,
+  useUnits,
+} from "../units";
 import { Icon, NumberField, Section, Slider } from "./ui";
 
 /**
- * Engine editor. Edits a draft copy of the spec; "Aplicar" rebuilds the engine
+ * Engine editor. Edits a draft copy of the spec; "Apply" rebuilds the engine
  * (physics changes can't be hot-swapped). Shift offsets for cams/ignition are
  * kept relative to the draft's starting point so the sliders stay intuitive.
  */
@@ -17,6 +26,7 @@ export function EnginePanel() {
   const loadSpec = useApp((s) => s.loadSpec);
   const saveEngine = useApp((s) => s.saveEngine);
   const deleteSaved = useApp((s) => s.deleteSavedEngine);
+  const metric = useUnits((u) => u.metric);
   const isSaved = sourceId.startsWith("saved:");
 
   const [draft, setDraft] = useState<EngineSpec>(spec);
@@ -55,19 +65,19 @@ export function EnginePanel() {
       <div className="actions">
         <button type="button" className="pill primary" disabled={!dirty} onClick={apply}>
           <Icon name="check" size={16} />
-          {dirty ? "Aplicar e reiniciar o motor" : "Nenhuma alteração"}
+          {dirty ? "Apply and restart engine" : "No changes"}
         </button>
         {dirty && (
           <button type="button" className="pill" onClick={() => setDraft(spec)}>
             <Icon name="undo" size={16} />
-            Desfazer alterações
+            Undo changes
           </button>
         )}
       </div>
 
-      <Section title="Identidade" icon="tag">
+      <Section title="Identity" icon="tag">
         <div className="input">
-          <label htmlFor="engine-name">Nome</label>
+          <label htmlFor="engine-name">Name</label>
           <div className="input-box">
             <input
               id="engine-name"
@@ -81,35 +91,56 @@ export function EnginePanel() {
           </div>
         </div>
         <p className="hint">
-          {get.cylinders(draft)} cilindros · {fmt(get.displacementCc(draft) / 1000, 2)} litros
+          {get.cylinders(draft)} cylinders · {fmt(get.displacementCc(draft) / 1000, 2)} liters (
+          {engineSize(get.displacementCc(draft), draft)})
         </p>
       </Section>
 
-      <Section title="Cilindros e pistões" icon="cylinder">
+      <Section title="Cylinders and pistons" icon="cylinder">
         <div className="grid-2">
           <NumberField
-            label="Diâmetro do cilindro"
-            unit="mm"
-            step={0.5}
-            value={get.bore(draft)}
-            onChange={(v) => update((s) => set.bore(s, v))}
+            label="Bore"
+            {...dimension(
+              {
+                unit: "mm",
+                step: 0.5,
+                value: get.bore(draft),
+                onChange: (v) => update((s) => set.bore(s, v)),
+              },
+              draft,
+              metric,
+              true,
+            )}
           />
           <NumberField
-            label="Curso do pistão"
-            unit="mm"
-            step={0.5}
-            value={get.stroke(draft)}
-            onChange={(v) => update((s) => set.stroke(s, v))}
+            label="Stroke"
+            {...dimension(
+              {
+                unit: "mm",
+                step: 0.5,
+                value: get.stroke(draft),
+                onChange: (v) => update((s) => set.stroke(s, v)),
+              },
+              draft,
+              metric,
+              true,
+            )}
           />
           <NumberField
-            label="Comprimento da biela"
-            unit="mm"
-            step={1}
-            value={get.rodLength(draft)}
-            onChange={(v) => update((s) => set.rodLength(s, v))}
+            label="Connecting rod length"
+            {...dimension(
+              {
+                unit: "mm",
+                step: 1,
+                value: get.rodLength(draft),
+                onChange: (v) => update((s) => set.rodLength(s, v)),
+              },
+              draft,
+              metric,
+            )}
           />
           <NumberField
-            label="Taxa de compressão"
+            label="Compression ratio"
             unit=":1"
             step={0.1}
             value={Number(get.compressionRatio(draft).toFixed(2))}
@@ -118,10 +149,10 @@ export function EnginePanel() {
         </div>
       </Section>
 
-      <Section title="Rotação e ignição" icon="gauge">
+      <Section title="RPM and ignition" icon="gauge">
         <Slider
           icon="siren"
-          label="Corte de giro (limitador)"
+          label="Rev limiter"
           value={draft.ignition.revLimitRpm}
           min={1500}
           max={16000}
@@ -137,7 +168,7 @@ export function EnginePanel() {
         />
         <Slider
           icon="gauge"
-          label="Início da faixa vermelha"
+          label="Redline start"
           value={draft.redlineRpm}
           min={1000}
           max={16000}
@@ -147,7 +178,7 @@ export function EnginePanel() {
         />
         <Slider
           icon="timer"
-          label="Duração de cada corte"
+          label="Cut duration"
           value={draft.ignition.limiterDurationS * 1000}
           min={10}
           max={1000}
@@ -159,7 +190,7 @@ export function EnginePanel() {
         />
         <Slider
           icon="flame"
-          label="Adiantar/atrasar a faísca"
+          label="Advance/retard spark"
           value={shifts.timing}
           min={-20}
           max={20}
@@ -173,12 +204,12 @@ export function EnginePanel() {
         />
       </Section>
 
-      <Section title="Comando de válvulas" icon="orbit">
+      <Section title="Camshaft" icon="orbit">
         {harmonic ? (
           <>
             <div className="grid-2">
               <NumberField
-                label="Duração admissão"
+                label="Intake duration"
                 unit="°"
                 value={intakeLobe.durationAt50ThouDeg}
                 onChange={(v) =>
@@ -186,7 +217,7 @@ export function EnginePanel() {
                 }
               />
               <NumberField
-                label="Duração escape"
+                label="Exhaust duration"
                 unit="°"
                 value={exhaustLobe.durationAt50ThouDeg}
                 onChange={(v) =>
@@ -194,23 +225,37 @@ export function EnginePanel() {
                 }
               />
               <NumberField
-                label="Levante admissão"
-                unit="mm"
-                step={0.1}
-                value={intakeLobe.liftMm}
-                onChange={(v) => update((s) => set.cam(s, "intakeCam", { lobe: { liftMm: v } }))}
+                label="Intake lift"
+                {...dimension(
+                  {
+                    unit: "mm",
+                    step: 0.1,
+                    value: intakeLobe.liftMm,
+                    onChange: (v) =>
+                      update((s) => set.cam(s, "intakeCam", { lobe: { liftMm: v } })),
+                  },
+                  draft,
+                  metric,
+                )}
               />
               <NumberField
-                label="Levante escape"
-                unit="mm"
-                step={0.1}
-                value={exhaustLobe.liftMm}
-                onChange={(v) => update((s) => set.cam(s, "exhaustCam", { lobe: { liftMm: v } }))}
+                label="Exhaust lift"
+                {...dimension(
+                  {
+                    unit: "mm",
+                    step: 0.1,
+                    value: exhaustLobe.liftMm,
+                    onChange: (v) =>
+                      update((s) => set.cam(s, "exhaustCam", { lobe: { liftMm: v } })),
+                  },
+                  draft,
+                  metric,
+                )}
               />
             </div>
             <Slider
               icon="rotateCw"
-              label="Adiantar/atrasar admissão"
+              label="Advance/retard intake"
               value={shifts.intake}
               min={-30}
               max={30}
@@ -223,7 +268,7 @@ export function EnginePanel() {
             />
             <Slider
               icon="rotateCw"
-              label="Adiantar/atrasar escape"
+              label="Advance/retard exhaust"
               value={shifts.exhaust}
               min={-30}
               max={30}
@@ -236,14 +281,14 @@ export function EnginePanel() {
             />
           </>
         ) : (
-          <p className="hint">Este motor usa perfis de came amostrados; edite pelo JSON.</p>
+          <p className="hint">This engine uses sampled cam profiles; edit them in the JSON file.</p>
         )}
       </Section>
 
-      <Section title="Admissão de ar" icon="wind">
+      <Section title="Intake" icon="wind">
         <Slider
           icon="fan"
-          label="Tamanho da borboleta (vazão)"
+          label="Throttle body size"
           value={intake.intakeFlowCfm}
           min={50}
           max={3000}
@@ -253,7 +298,7 @@ export function EnginePanel() {
         />
         <Slider
           icon="route"
-          label="Vazão dos dutos de admissão"
+          label="Intake runner flow"
           value={intake.runnerFlowCfm}
           min={20}
           max={1500}
@@ -263,7 +308,7 @@ export function EnginePanel() {
         />
         <Slider
           icon="hourglass"
-          label="Rotação da marcha lenta"
+          label="Idle RPM"
           value={(1 - intake.idleThrottlePlatePosition) * 1000}
           min={0}
           max={60}
@@ -276,36 +321,46 @@ export function EnginePanel() {
         />
       </Section>
 
-      <Section title="Inércia e atrito" icon="dumbbell">
+      <Section title="Inertia and friction" icon="dumbbell">
         <Slider
           icon="weight"
-          label="Peso do volante (inércia)"
-          value={draft.crankshafts[0].momentOfInertia}
-          min={0.005}
-          max={2}
-          log
-          decimals={3}
-          unit="kg·m²"
-          onChange={(v) => update((s) => set.inertiaScale(s, v / s.crankshafts[0].momentOfInertia))}
+          label="Flywheel weight"
+          {...inertia(
+            {
+              value: draft.crankshafts[0].momentOfInertia,
+              min: 0.005,
+              max: 2,
+              log: true,
+              decimals: 3,
+              unit: "kg·m²",
+              onChange: (v) =>
+                update((s) => set.inertiaScale(s, v / s.crankshafts[0].momentOfInertia)),
+            },
+            metric,
+          )}
         />
         <Slider
           icon="hand"
-          label="Atrito interno"
-          value={draft.crankshafts[0].frictionTorqueNm}
-          min={0}
-          max={150}
-          step={1}
-          unit="N·m"
-          onChange={(v) =>
-            update((s) => ({
-              ...s,
-              crankshafts: s.crankshafts.map((c) => ({ ...c, frictionTorqueNm: v })),
-            }))
-          }
+          label="Internal friction"
+          {...torqueField(
+            {
+              value: draft.crankshafts[0].frictionTorqueNm,
+              min: 0,
+              max: 150,
+              step: 1,
+              unit: "N·m",
+              onChange: (v) =>
+                update((s) => ({
+                  ...s,
+                  crankshafts: s.crankshafts.map((c) => ({ ...c, frictionTorqueNm: v })),
+                })),
+            },
+            metric,
+          )}
         />
         <Slider
           icon="fuel"
-          label="Eficiência da combustão"
+          label="Combustion efficiency"
           value={(draft.fuel.maxBurningEfficiency ?? 0.8) * 100}
           min={30}
           max={100}
@@ -316,31 +371,43 @@ export function EnginePanel() {
         />
       </Section>
 
-      <Section title="Veículo e câmbio" icon="car">
+      <Section title="Vehicle and transmission" icon="car">
         <div className="grid-2">
           <NumberField
-            label="Peso do carro"
-            unit="kg"
-            step={10}
-            value={draft.vehicle.massKg}
-            onChange={(v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, massKg: v } }))}
+            label="Vehicle weight"
+            {...mass(
+              {
+                unit: "kg",
+                step: 10,
+                value: draft.vehicle.massKg,
+                onChange: (v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, massKg: v } })),
+              },
+              metric,
+              { step: 10, decimals: 0 },
+            )}
           />
           <NumberField
-            label="Relação do diferencial"
+            label="Final drive ratio"
             unit=":1"
             step={0.01}
             value={draft.vehicle.diffRatio}
             onChange={(v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, diffRatio: v } }))}
           />
           <NumberField
-            label="Raio do pneu"
-            unit="mm"
-            step={1}
-            value={draft.vehicle.tireRadiusMm}
-            onChange={(v) => update((s) => ({ ...s, vehicle: { ...s.vehicle, tireRadiusMm: v } }))}
+            label="Tire radius"
+            {...tireRadius(
+              {
+                unit: "mm",
+                step: 1,
+                value: draft.vehicle.tireRadiusMm,
+                onChange: (v) =>
+                  update((s) => ({ ...s, vehicle: { ...s.vehicle, tireRadiusMm: v } })),
+              },
+              metric,
+            )}
           />
           <div className="input">
-            <label htmlFor="gears">Relações das marchas</label>
+            <label htmlFor="gears">Gear ratios</label>
             <div className="input-box">
               <input
                 id="gears"
@@ -360,7 +427,7 @@ export function EnginePanel() {
         </div>
       </Section>
 
-      <Section title="Salvar e compartilhar" icon="save">
+      <Section title="Save and share" icon="save">
         <div className="row">
           <button
             type="button"
@@ -368,11 +435,11 @@ export function EnginePanel() {
             onClick={() => {
               saveEngine(draft);
               if (dirty) void loadSpec(draft, useApp.getState().sourceId);
-              flash("Salvo em “Meus motores”.");
+              flash("Saved to “My engines”.");
             }}
           >
             <Icon name="save" size={16} />
-            {isSaved ? "Salvar alterações" : "Salvar em Meus motores"}
+            {isSaved ? "Save changes" : "Save to My engines"}
           </button>
           <button
             type="button"
@@ -381,17 +448,17 @@ export function EnginePanel() {
               const blob = new Blob([JSON.stringify(draft, null, 2)], { type: "application/json" });
               const a = document.createElement("a");
               a.href = URL.createObjectURL(blob);
-              a.download = `${draft.name.replace(/[^\w-]+/g, "_") || "motor"}.json`;
+              a.download = `${draft.name.replace(/[^\w-]+/g, "_") || "engine"}.json`;
               a.click();
               URL.revokeObjectURL(a.href);
             }}
           >
             <Icon name="download" size={16} />
-            Baixar arquivo do motor (.json)
+            Download engine file (.json)
           </button>
           <button type="button" className="pill" onClick={() => fileRef.current?.click()}>
             <Icon name="folder" size={16} />
-            Abrir motor (.json ou .mr)
+            Open engine (.json or .mr)
           </button>
           {isSaved && (
             <button
@@ -403,7 +470,7 @@ export function EnginePanel() {
               }}
             >
               <Icon name="trash" size={16} />
-              Excluir dos meus motores
+              Delete from my engines
             </button>
           )}
         </div>
@@ -430,12 +497,12 @@ export function EnginePanel() {
                 imported = JSON.parse(await file.text()) as EngineSpec;
               }
               if (!imported.banks || !imported.crankshafts)
-                throw new Error("arquivo não parece um motor");
+                throw new Error("file does not look like an engine");
               setDraft(imported);
               void loadSpec(imported, `import:${file.name}`);
-              flash("Motor importado. Salve para mantê-lo.");
+              flash("Engine imported. Save to keep it.");
             } catch (error) {
-              flash(`Erro: ${error instanceof Error ? error.message : String(error)}`);
+              flash(`Error: ${error instanceof Error ? error.message : String(error)}`);
             }
           }}
         />

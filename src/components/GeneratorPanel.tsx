@@ -13,12 +13,12 @@ import {
 } from "../sim/generator";
 import { builtinImpulseResponses } from "../sim/sounds";
 import { useApp } from "../store";
-import { fmt } from "../units";
+import { dimension, engineSize, fmt, mass, pipeLength, useUnits } from "../units";
 import { ChoiceList, Icon, Section, Segmented, Select, Slider, TextField } from "./ui";
 
 const LAYOUTS: [Layout, string][] = [
-  ["inline", "Em linha"],
-  ["v", "Em V"],
+  ["inline", "Inline"],
+  ["v", "V"],
   ["boxer", "Boxer"],
 ];
 
@@ -37,6 +37,7 @@ function loadParams(): GeneratorParams {
 export function GeneratorPanel() {
   const loadSpec = useApp((s) => s.loadSpec);
   const status = useApp((s) => s.status);
+  const metric = useUnits((u) => u.metric);
   const [p, setP] = useState<GeneratorParams>(loadParams);
   const config = configOf(p.configId);
   const layout = config.layout;
@@ -72,19 +73,19 @@ export function GeneratorPanel() {
           disabled={status === "off"}
         >
           <Icon name="play" size={16} />
-          Gerar e ligar este motor
+          Generate and start this engine
         </button>
       </div>
 
-      <Section title="Arquitetura" icon="boxes">
+      <Section title="Layout" icon="boxes">
         <Segmented
           value={layout}
           options={LAYOUTS}
-          label="Arquitetura"
+          label="Layout"
           onChange={(l) => pickConfig(configs.find((c) => c.layout === l)?.id ?? p.configId)}
         />
         <ChoiceList
-          label="Configuração"
+          label="Configuration"
           value={p.configId}
           options={configs
             .filter((c) => c.layout === layout)
@@ -94,7 +95,7 @@ export function GeneratorPanel() {
         {layout === "v" && (
           <Slider
             icon="compass"
-            label="Ângulo entre as bancadas"
+            label="Angle between banks"
             value={p.vAngle}
             min={15}
             max={120}
@@ -104,37 +105,51 @@ export function GeneratorPanel() {
           />
         )}
         <p className="hint">
-          Ordem de ignição: <b>{firingOrderText(config)}</b>
-          {layout !== "inline" && ` (cilindros 1–${config.cylinders / 2} na bancada esquerda)`}
+          Firing order: <b>{firingOrderText(config)}</b>
+          {layout !== "inline" && ` (cylinders 1–${config.cylinders / 2} on the left bank)`}
         </p>
       </Section>
 
-      <Section title="Cilindros e pistões" icon="cylinder">
+      <Section title="Cylinders and pistons" icon="cylinder">
         <Slider
           icon="crosshair"
-          label="Diâmetro do cilindro"
-          value={p.boreMm}
-          min={40}
-          max={140}
-          step={0.5}
-          decimals={1}
-          unit="mm"
-          onChange={(boreMm) => update({ boreMm })}
+          label="Bore"
+          {...dimension(
+            {
+              value: p.boreMm,
+              min: 40,
+              max: 140,
+              step: 0.5,
+              decimals: 1,
+              unit: "mm",
+              onChange: (boreMm) => update({ boreMm }),
+            },
+            null,
+            metric,
+            true,
+          )}
         />
         <Slider
           icon="ruler"
-          label="Curso do pistão"
-          value={p.strokeMm}
-          min={30}
-          max={160}
-          step={0.5}
-          decimals={1}
-          unit="mm"
-          onChange={(strokeMm) => update({ strokeMm })}
+          label="Stroke"
+          {...dimension(
+            {
+              value: p.strokeMm,
+              min: 30,
+              max: 160,
+              step: 0.5,
+              decimals: 1,
+              unit: "mm",
+              onChange: (strokeMm) => update({ strokeMm }),
+            },
+            null,
+            metric,
+            true,
+          )}
         />
         <Slider
           icon="spline"
-          label="Proporção biela / curso"
+          label="Rod / stroke ratio"
           value={p.rodRatio}
           min={1.4}
           max={2.2}
@@ -144,7 +159,7 @@ export function GeneratorPanel() {
         />
         <Slider
           icon="layers"
-          label="Taxa de compressão"
+          label="Compression ratio"
           value={p.compressionRatio}
           min={6}
           max={15}
@@ -154,15 +169,15 @@ export function GeneratorPanel() {
           onChange={(compressionRatio) => update({ compressionRatio })}
         />
         <p className="hint">
-          {config.cylinders} cilindros · <b>{fmt(disp / 1000, 2)} L</b> (
-          {fmt(disp / config.cylinders, 0)} cc por cilindro)
+          {config.cylinders} cylinders · <b>{fmt(disp / 1000, 2)} L</b> ({engineSize(disp, null)},{" "}
+          {fmt(disp / config.cylinders, 0)} cc per cylinder)
         </p>
       </Section>
 
-      <Section title="Comando e rotação" icon="gauge">
+      <Section title="Cam and RPM" icon="gauge">
         <Slider
           icon="siren"
-          label="Corte de giro"
+          label="Rev limiter"
           value={p.redlineRpm}
           min={2500}
           max={16000}
@@ -172,7 +187,7 @@ export function GeneratorPanel() {
         />
         <Slider
           icon="timer"
-          label="Duração do comando (bravura)"
+          label="Cam duration"
           value={p.camDurationDeg}
           min={180}
           max={290}
@@ -182,18 +197,24 @@ export function GeneratorPanel() {
         />
         <Slider
           icon="trendingUp"
-          label="Levante das válvulas"
-          value={p.camLiftMm}
-          min={5}
-          max={16}
-          step={0.1}
-          decimals={1}
-          unit="mm"
-          onChange={(camLiftMm) => update({ camLiftMm })}
+          label="Valve lift"
+          {...dimension(
+            {
+              value: p.camLiftMm,
+              min: 5,
+              max: 16,
+              step: 0.1,
+              decimals: 1,
+              unit: "mm",
+              onChange: (camLiftMm) => update({ camLiftMm }),
+            },
+            null,
+            metric,
+          )}
         />
         <Slider
           icon="orbit"
-          label="Separação dos lóbulos"
+          label="Lobe separation"
           value={p.lobeSeparationDeg}
           min={100}
           max={120}
@@ -204,18 +225,24 @@ export function GeneratorPanel() {
         />
         <Slider
           icon="weight"
-          label="Peso do volante"
-          value={p.flywheelKg}
-          min={1}
-          max={30}
-          step={0.5}
-          decimals={1}
-          unit="kg"
-          onChange={(flywheelKg) => update({ flywheelKg })}
+          label="Flywheel weight"
+          {...mass(
+            {
+              value: p.flywheelKg,
+              min: 1,
+              max: 30,
+              step: 0.5,
+              decimals: 1,
+              unit: "kg",
+              onChange: (flywheelKg) => update({ flywheelKg }),
+            },
+            metric,
+            { step: 0.5 },
+          )}
         />
         <Slider
           icon="hourglass"
-          label="Rotação da marcha lenta"
+          label="Idle RPM"
           value={p.idle * 100}
           min={0}
           max={100}
@@ -224,13 +251,13 @@ export function GeneratorPanel() {
         />
       </Section>
 
-      <Section title="Escapamento e som" icon="speaker">
+      <Section title="Exhaust and sound" icon="speaker">
         {layout !== "inline" && (
           <Segmented
             value={p.exhaust}
             options={[
-              ["per-bank", "Um por bancada"],
-              ["single", "Unificado"],
+              ["per-bank", "One per bank"],
+              ["single", "Merged"],
             ]}
             onChange={(exhaust) => update({ exhaust })}
           />
@@ -238,21 +265,26 @@ export function GeneratorPanel() {
         <Segmented
           value={p.header}
           options={[
-            ["equal", "Coletor igual"],
-            ["unequal", "Coletor desigual"],
+            ["equal", "Equal headers"],
+            ["unequal", "Unequal headers"],
           ]}
           onChange={(header) => update({ header })}
         />
         <Slider
           icon="ruler"
-          label="Comprimento do escapamento"
-          value={p.exhaustLengthM}
-          min={0.3}
-          max={6}
-          step={0.05}
-          decimals={2}
-          unit="m"
-          onChange={(exhaustLengthM) => update({ exhaustLengthM })}
+          label="Exhaust length"
+          {...pipeLength(
+            {
+              value: p.exhaustLengthM,
+              min: 0.3,
+              max: 6,
+              step: 0.05,
+              decimals: 2,
+              unit: "m",
+              onChange: (exhaustLengthM) => update({ exhaustLengthM }),
+            },
+            metric,
+          )}
         />
         <Select
           label="Timbre"
@@ -266,17 +298,17 @@ export function GeneratorPanel() {
         />
       </Section>
 
-      <Section title="Veículo e nome" icon="car">
+      <Section title="Vehicle and name" icon="car">
         <Segmented
           value={p.vehicle}
           options={(Object.keys(vehicles) as VehicleKind[]).map((v) => [v, vehicles[v].label])}
           onChange={(vehicle) => update({ vehicle })}
         />
-        <TextField label="Nome" value={p.name} onChange={(name) => update({ name })} />
+        <TextField label="Name" value={p.name} onChange={(name) => update({ name })} />
         <div className="row">
           <button type="button" className="pill" onClick={() => setP(defaultParams)}>
             <Icon name="reset" size={16} />
-            Voltar aos valores padrão
+            Reset to defaults
           </button>
         </div>
       </Section>

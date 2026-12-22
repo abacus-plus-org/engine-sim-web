@@ -200,6 +200,8 @@ export type TransmissionSpec = {
 
 export type EngineSpec = {
   name: string;
+  /** Unit the maker quotes engine dimensions in. Display only; values are always mm. */
+  lengthUnits?: "in" | "mm";
   redlineRpm: number;
   starterTorqueNm: number;
   starterSpeedRpm: number;

@@ -3,7 +3,9 @@
 Combustion engine simulator in the browser, with sound generated from real-time physics.
 A web port of [engine-sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi (MIT).
 
-**Live:** https://gugeldev.github.io/engine-sim-web/
+This is the Abacus Plus version of [gugeldev/engine-sim-web](https://github.com/gugeldev/engine-sim-web).
+It adds an English interface, US units with a metric switch, a phone layout, game controller
+support and a fullscreen button.
 
 ## How it works
 
@@ -47,6 +49,19 @@ bun scripts/check-generator.ts
 | D / H         | Dyno / hold RPM                 |
 | 1…5           | Slow motion                     |
 
+### Game controller
+
+| PlayStation / Xbox  | Action                 |
+| ------------------- | ---------------------- |
+| R2 / RT             | Throttle               |
+| L1 / LB             | Ignition               |
+| R1 / RB (hold)      | Starter motor          |
+| Right stick up/down | Gears                  |
+| Right stick click   | Neutral                |
+| Left stick          | Turn the view          |
+| D-pad up/down       | Previous / next engine |
+| Options / Menu      | Start the app          |
+
 ## Deploy
 
 `.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`.
@@ -55,3 +70,4 @@ bun scripts/check-generator.ts
 
 MIT. Includes code from engine-sim and simple-2d-constraint-solver © Ange Yaghi, under MIT
 (see `core/engine-sim/LICENSE`). Impulse response files in `public/ir` come from engine-sim.
+The notices are published with the app in `public/LICENSES.txt`.
